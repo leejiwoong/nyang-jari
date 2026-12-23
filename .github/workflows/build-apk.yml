@@ -1,0 +1,82 @@
+name: APK 빌드
+
+# main에 올리면 퍼즐 엔진 검사 → APK 빌드 → Releases에 올려요.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'www/**'
+      - 'android/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - 'RELEASE_NOTES.md'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 퍼즐 엔진 검사 (정답 하나뿐·논리로 풀림·스테이지 200개)
+        run: |
+          node test/engine-test.mjs 60
+          node test/levels-test.mjs
+
+      - name: 게임 파일을 안드로이드 프로젝트로 복사
+        run: npx cap sync android
+
+      - name: APK 빌드
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: 버전 정하기
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          TAG="v$V"
+          if gh release view "$TAG" >/dev/null 2>&1; then TAG="v$V-build.${{ github.run_number }}"; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: 파일 이름 정리
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "nyang-jari-${{ steps.ver.outputs.tag }}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk nyang-jari.apk
+
+      - name: Releases에 올리기
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: 냥자리 ${{ steps.ver.outputs.tag }}
+          body_path: RELEASE_NOTES.md
+          files: |
+            nyang-jari-${{ steps.ver.outputs.tag }}.apk
+            nyang-jari.apk
+          make_latest: true

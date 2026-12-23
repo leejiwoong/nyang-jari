@@ -1,0 +1,21 @@
+{
+  "name": "nyang-jari",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "냥자리 - 고양이 자리 찾기 논리 퍼즐 (광고 없음, 오프라인)",
+  "scripts": {
+    "test": "node test/engine-test.mjs 60",
+    "levels": "node tools/make-levels.mjs",
+    "serve": "node tools/serve.mjs www 8790",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
