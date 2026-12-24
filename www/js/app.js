@@ -5,10 +5,10 @@ import { CATS, CAT_BY_ID, RARE_LABEL, catSVG } from './cats.js';
 import { Social } from './social.js';
 import { icon as I } from './icons.js';
 
-export const APP_VER = '0.4.1';
+export const APP_VER = '0.5.0';
 const PALETTE = [
-  { n: '분홍' }, { n: '주황' }, { n: '노랑' }, { n: '연두' }, { n: '민트' },
-  { n: '하늘' }, { n: '보라' }, { n: '모래' }, { n: '회색' },
+  { n: '코랄' }, { n: '주황' }, { n: '노랑' }, { n: '연두' }, { n: '민트' },
+  { n: '하늘' }, { n: '남색' }, { n: '보라' }, { n: '자주' },
 ];
 const SAVE_KEY = 'nyangjari.v1';
 const HINT_COST = 10, CONTINUE_COST = 20, GACHA_COST = 30, TA_SECONDS = 180;
@@ -445,7 +445,7 @@ function updateTimer() {
   if (G.mode === 'ta') {
     t.textContent = fmt(TA.left);
     const warn = TA.left < 30;
-    document.getElementById('timer').classList.toggle('warn', warn);
+    document.getElementById('timer')?.classList.toggle('warn', warn);
     const b = document.getElementById('taBar'); if (b) { b.firstElementChild.style.width = (TA.left / TA_SECONDS * 100) + '%'; b.classList.toggle('warn', warn); }
   } else t.textContent = fmt(G.elapsed);
 }
@@ -461,14 +461,21 @@ function renderGame() {
   }
   screen('game', `
     <div class="g-top"><button class="ibtn" id="bPause" aria-label="${ta ? '그만하기' : '일시정지'}">${I(ta ? 'x' : 'pause')}</button><div class="g-title"><b>${esc(G.title)}</b><small>${esc(G.sub || '')}</small></div><button class="ibtn" id="bRule" aria-label="규칙">${I('circle-help')}</button></div>
-    <div class="g-status">${ta ? `<span class="pill">${I('trophy')}<span id="taSolved">${TA.solved}</span>개</span>` : heartsHTML()}<span class="pill">${I('paw-print')}<span id="catsN" class="num">0/${N}</span></span><span class="pill" id="timer">${I('timer')}<span id="timerT" class="num"></span></span></div>
+    <div class="hud" id="hud">
+      <div class="hud-seg hud-lives" id="hudLives">${ta ? `<span class="hud-v">${I('trophy')}<span id="taSolved" class="num">${TA.solved}</span></span><span class="hud-lbl">해결</span>` : `${heartsHTML()}<span class="hud-lbl">남은 기회</span>`}</div>
+      <div class="hud-seg hud-cats"><span class="hud-v">${I('paw-print')}<span id="catsN" class="num">0/${N}</span></span><span class="hud-lbl">고양이</span></div>
+      <div class="hud-seg hud-time" id="timer"><span class="hud-v">${I('timer')}<span id="timerT" class="num"></span></span><span class="hud-lbl">${ta ? '남은 시간' : '시간'}</span></div>
+    </div>
     ${ta ? '<div class="ta-bar" id="taBar"><i></i></div>' : ''}
-    <div class="board-wrap"><div class="board ${S.set.pattern ? 'pat' : ''}" id="board" style="--n:${N}">${cells}</div></div>
+    <div class="board-wrap"><div class="board ${S.set.pattern ? 'pat' : ''}" id="board" data-n="${N}" style="--n:${N}">${cells}</div></div>
     <div class="g-bottom" id="gBottom">
       <div class="tools">
-        <button class="tbtn" id="tUndo">${I('undo-2')}<span>되돌리기</span></button>
-        <div class="seg ${S.set.placeMode ? 'place' : ''}" id="seg"><button data-m="x" class="${S.set.placeMode ? '' : 'on'}">${I('x')} 표시</button><button data-m="cat" class="${S.set.placeMode ? 'on' : ''}">${I('paw-print')} 놓기</button></div>
-        <button class="tbtn" id="tHint" ${ta ? 'disabled' : ''}>${I('lightbulb')}<span>힌트</span><span id="hintBadge"></span></button>
+        <button class="tbtn" id="tUndo" aria-label="되돌리기">${I('undo-2')}<span>되돌리기</span></button>
+        <div class="seg ${S.set.placeMode ? 'place' : ''}" id="seg" role="tablist" aria-label="탭 동작">
+          <button data-m="x" class="${S.set.placeMode ? '' : 'on'}" aria-label="✕ 표시 모드">${I('x')} 표시</button>
+          <button data-m="cat" class="${S.set.placeMode ? 'on' : ''}" aria-label="고양이 놓기 모드">${I('paw-print')} 놓기</button>
+        </div>
+        <button class="tbtn" id="tHint" ${ta ? 'disabled' : ''} aria-label="힌트">${I('lightbulb')}<span>힌트</span><span id="hintBadge"></span></button>
       </div>
       <div class="g-help" id="gHelp">${helpText()}</div>
     </div>`, { cls: 'game-scr' });
@@ -502,7 +509,7 @@ function keyHit(i) {
 }
 function paintCell(i, anim) {
   const el = cellEl(i); if (!el) return;
-  el.querySelectorAll('.mk,.cat').forEach(x => x.remove());
+  el.querySelectorAll('.mk,.cat,.hpm').forEach(x => x.remove());
   const m = G.mark[i]; let h = '';
   if (m === 1) h = `<span class="mk x ${anim ? 'pop' : ''}">${I('x')}</span>`;
   else if (m === 2) h = '<span class="mk dot"></span>';
@@ -528,6 +535,18 @@ function burst(i) {
   }
   setTimeout(() => el.querySelectorAll('.spark,.ring').forEach(x => x.remove()), 700);
 }
+// 고양이를 놓으면 막히는 칸(같은 줄·구역·주변)으로 키캡 반짝임과 점이 물결처럼 퍼짐
+function sweepBlocked(from, cells, N) {
+  const fr = (from / N) | 0, fc = from % N;
+  cells.forEach(x => {
+    const el = cellEl(x); if (!el) return;
+    const dr = Math.abs(((x / N) | 0) - fr), dc = Math.abs((x % N) - fc);
+    const dl = Math.round((Math.max(dr, dc) + Math.min(dr, dc) * 0.35) * 26);
+    el.style.setProperty('--sd', dl + 'ms');
+    el.classList.remove('sweep'); void el.offsetWidth; el.classList.add('sweep');
+    clearTimeout(el._swT); el._swT = setTimeout(() => el.classList.remove('sweep'), 600 + dl);
+  });
+}
 
 // 입력
 let drag = null, lastTap = { i: -1, t: 0 };
@@ -541,28 +560,33 @@ function setCross(i) {
 function bindBoard() {
   const board = document.getElementById('board');
   const cellAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); const c = el && el.closest && el.closest('.cell'); return c && board.contains(c) ? +c.dataset.i : -1; };
+  const cellW = () => (G ? board.getBoundingClientRect().width / G.N : 40);
   board.addEventListener('pointerdown', e => {
-    if (G.done) return;
+    if (G.done || drag) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     const i = cellAt(e); if (i < 0) return;
     e.preventDefault();
     try { board.setPointerCapture(e.pointerId); } catch { }
-    drag = { start: i, last: i, moved: false, paint: null, changes: [], lp: false };
+    drag = { start: i, last: i, moved: false, paint: null, changes: [], lp: false, pid: e.pointerId, x: e.clientX, y: e.clientY };
     setCross(i);
-    drag.timer = setTimeout(() => { if (drag && !drag.moved) { drag.lp = true; vib(15); tryPlace(drag.start); } }, 420);
+    drag.timer = setTimeout(() => { if (drag && !drag.moved) { drag.lp = true; vib(15); tryPlace(drag.start); } }, 400);
   });
   board.addEventListener('pointermove', e => {
-    if (!drag || G.done) return;
-    const i = cellAt(e); if (i < 0 || i === drag.last) return;
+    if (!drag || G.done || e.pointerId !== drag.pid) return;
     if (!drag.moved) {
+      // 작은 손가락 흔들림은 탭으로 유지: 칸 크기의 1/3(최소 7px) 넘게 움직여야 드래그 시작
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < Math.max(7, cellW() * 0.33)) return;
       if (COACH && COACH.step === 0) return;
       drag.moved = true; clearTimeout(drag.timer);
       drag.paint = G.mark[drag.start] === 0 ? 'x' : 'erase';
       paintDrag(drag.start);
     }
+    const i = cellAt(e); if (i < 0 || i === drag.last) return;
     paintDrag(i); drag.last = i; setCross(i);
   });
-  const end = () => {
+  const end = e => {
     if (!drag) return;
+    if (e && e.pointerId !== undefined && drag.pid !== undefined && e.pointerId !== drag.pid) return;
     clearTimeout(drag.timer); setCross(-1);
     if (drag.moved) { if (drag.changes.length) { G.undo.push(drag.changes); updateTools(); persistGame(); } }
     else if (!drag.lp) tap(drag.start);
@@ -570,6 +594,12 @@ function bindBoard() {
   };
   board.addEventListener('pointerup', end);
   board.addEventListener('pointercancel', end);
+  board.addEventListener('lostpointercapture', e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    clearTimeout(drag.timer); setCross(-1);
+    if (drag.moved && drag.changes.length) { G.undo.push(drag.changes); updateTools(); persistGame(); }
+    drag = null;
+  });
   board.addEventListener('contextmenu', e => e.preventDefault());
 }
 function setMark(i, v, changes, anim) { if (G.mark[i] === v) return; changes.push([i, G.mark[i]]); G.mark[i] = v; paintCell(i, anim); }
@@ -591,7 +621,7 @@ function tap(i) {
     }
     tryPlace(i); return;
   }
-  if (lastTap.i === i && now - lastTap.t < 340) {
+  if (lastTap.i === i && now - lastTap.t < 360) {
     const top = G.undo[G.undo.length - 1];
     if (top && top.length === 1 && top[0][0] === i && top.tapX) { G.undo.pop(); G.mark[i] = top[0][1]; paintCell(i); }
     lastTap = { i: -1, t: 0 };
@@ -612,9 +642,21 @@ function tryPlace(i) {
   clearHint();
   if (G.p.sol[r] === c) {
     const ch = []; setMark(i, 4, ch);
-    if (S.set.autoX) for (let x = 0; x < N * N; x++) if (G.mark[x] === 0 && attacks(N, G.p.reg, i, x)) setMark(x, 2, ch);
+    const blocked = [];
+    if (S.set.autoX) for (let x = 0; x < N * N; x++) if (G.mark[x] === 0 && attacks(N, G.p.reg, i, x)) { setMark(x, 2, ch); blocked.push(x); }
     G.undo.push(ch);
     sfx.cat(); vib(14); burst(i);
+    // 막히는 칸으로 물결을 퍼뜨리고, 채운 구역은 살짝 들썩여 완료를 알림
+    if (blocked.length) sweepBlocked(i, blocked, N);
+    if (S.set.autoX) {
+      const g = G.p.reg[i];
+      blocked.forEach(x => {
+        if (G.p.reg[x] !== g) return;
+        const e2 = cellEl(x); if (!e2) return;
+        e2.classList.remove('regdone'); void e2.offsetWidth; e2.classList.add('regdone');
+        clearTimeout(e2._rdT); e2._rdT = setTimeout(() => e2.classList.remove('regdone'), 780);
+      });
+    }
     refreshDone(); updateTools();
     let cats = 0; for (let x = 0; x < N * N; x++) if (G.mark[x] === 4) cats++;
     if (COACH && COACH.step === 0) startCoach(1);
@@ -624,10 +666,16 @@ function tryPlace(i) {
     const ch = []; setMark(i, 3, ch);
     sfx.bad(); vib([40, 40, 70]);
     const el = cellEl(i); el.classList.remove('shake', 'flash'); void el.offsetWidth; el.classList.add('shake', 'flash');
+    el.insertAdjacentHTML('beforeend', '<span class="ring bad"></span>');
+    setTimeout(() => el.querySelectorAll('.ring.bad').forEach(x => x.remove()), 620);
     if (G.mode === 'ta') { TA.left = Math.max(0, TA.left - 10); toast('땡! 10초 줄었어요', 'timer'); updateTimer(); persistGame(); return; }
     G.hearts--;
     const h = document.querySelector(`.heart[data-h="${G.hearts}"]`);
     if (h) { h.classList.add('breaking'); setTimeout(() => h.classList.add('lost'), 300); }
+    const hs = document.getElementById('hearts');
+    if (hs) { hs.classList.remove('shake'); void hs.offsetWidth; hs.classList.add('shake'); setTimeout(() => hs.classList.remove('shake'), 500); }
+    const hl = document.getElementById('hudLives');
+    if (hl) { hl.querySelector('.minus')?.remove(); const m = document.createElement('span'); m.className = 'minus'; m.textContent = '-1'; hl.appendChild(m); setTimeout(() => m.remove(), 850); }
     persistGame();
     if (G.hearts <= 0) setTimeout(gameOver, 650); else toast(G.hearts === 1 ? '조심! 하트가 하나 남았어요' : '여기는 고양이 자리가 아니에요', 'heart');
   }
@@ -740,8 +788,17 @@ function showHint() {
   if (s.line) add(s.line.cells, 'hl-unit');
   if (s.region) add(s.region.cells, 'hl-unit');
   add(s.focus, 'hl-focus'); add(s.elim, 'hl-elim'); add(s.place, 'hl-place');
+  (s.place || []).forEach(i => { const el = cellEl(i); el && el.insertAdjacentHTML('beforeend', `<span class="hpm">${I('paw-print')}</span>`); });
+  const legend = [];
+  if (s.kind === 'wrongX') legend.push(['', '파란 칸 · ✕를 지울 칸']);
+  else {
+    if ((s.focus || []).length) legend.push(['', '파란 칸 · 살펴볼 칸']);
+    if ((s.elim || []).length) legend.push(['elim', '빨간 칸 · ✕ 할 칸']);
+    if ((s.place || []).length) legend.push(['place', '초록 칸 · 놓을 자리']);
+  }
+  const legendHTML = legend.length ? `<div class="h-legend">${legend.map(([k, t]) => `<span class="lg"><i class="swatch ${k}"></i>${t}</span>`).join('')}</div>` : '';
   const html = esc(body).replace(/«(.*?)»/g, '<em>$1</em>');
-  document.getElementById('gBottom').insertAdjacentHTML('beforeend', `<div class="hint" id="hintBox"><div class="h-top"><span class="h-ico">${I('lightbulb')}</span><b>${esc(t)}</b><span class="chip blue">${TECH[s.kind] || ''}</span></div><p>${html}</p><div class="h-btns"><button class="btn primary" id="hApply">${I('check')} 이대로 하기</button><button class="btn" id="hClose">${I('x')}</button></div></div>`);
+  document.getElementById('gBottom').insertAdjacentHTML('beforeend', `<div class="hint" id="hintBox"><div class="h-top"><span class="h-ico">${I('lightbulb')}</span><b>${esc(t)}</b><span class="chip blue">${TECH[s.kind] || ''}</span></div><p>${html}</p>${legendHTML}<div class="h-btns"><button class="btn primary" id="hApply">${I('check')} 이대로 하기</button><button class="btn" id="hClose">${I('x')}</button></div></div>`);
   on('hApply', () => applyHint(s));
   on('hClose', clearHint);
 }
@@ -751,7 +808,7 @@ function applyHint(s) {
   if (s.elim.length) { const ch = []; for (const i of s.elim) if (G.mark[i] === 0) { setMark(i, 1, ch, true); keyHit(i); } if (ch.length) G.undo.push(ch); sfx.x(); updateTools(); persistGame(); }
   for (const i of s.place) tryPlace(i);
 }
-function clearHighlights() { document.querySelectorAll('.hl-unit,.hl-focus,.hl-elim,.hl-place').forEach(el => el.classList.remove('hl-unit', 'hl-focus', 'hl-elim', 'hl-place')); }
+function clearHighlights() { document.querySelectorAll('.hl-unit,.hl-focus,.hl-elim,.hl-place').forEach(el => el.classList.remove('hl-unit', 'hl-focus', 'hl-elim', 'hl-place')); document.querySelectorAll('#board .hpm').forEach(el => el.remove()); }
 function clearHint() { if (!G) return; G.hint = null; clearHighlights(); document.getElementById('hintBox')?.remove(); }
 
 // 결과
