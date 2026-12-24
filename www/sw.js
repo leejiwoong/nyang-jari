@@ -2,7 +2,7 @@
 // - 게임 파일: 인터넷이 되면 항상 새 파일(네트워크 먼저, 2.5초 넘으면 저장본), 안 되면 저장본
 // - 글꼴·그림: 저장본 먼저(바뀌지 않음)
 // - 친구 순위표(Firebase) 같은 다른 사이트 요청은 건드리지 않음
-const CACHE = 'nyangjari-v0.3.0';
+const CACHE = 'nyangjari-v0.4.0';
 const CORE = ['./', 'index.html', 'css/style.css', 'fonts/fonts.css', 'js/app.js', 'js/engine.js', 'js/cats.js', 'js/levels.js', 'js/social.js', 'js/fb-config.js', 'js/icons.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const CATS = ['cheese','mackerel','tux','calico','black','white','gray','cream','cow','brown','tortie','orangewhite','siamese','blue','scottish','persian','bengal','oddeye','aby','scarf','king','wizard','space','sakura'].map(id => `art/cats/${id}.webp`);
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll([...CORE, ...CATS].map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });

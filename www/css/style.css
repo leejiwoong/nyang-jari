@@ -198,9 +198,9 @@ button:disabled { cursor: default; }
 .collect .c-t { font-weight: 800; font-size: 16px; display: flex; justify-content: space-between; margin-bottom: 8px; }
 .collect .c-t span { color: var(--sub); font-size: 13px; }
 
-/* 보드 미리보기 */
-.thumb { display: grid; aspect-ratio: 1; gap: 0; background: var(--wall); border-radius: 8px; overflow: hidden; }
-.thumb i { display: block; }
+/* 보드 미리보기 (작은 키캡들) */
+.thumb { display: grid; aspect-ratio: 1; gap: 2px; padding: 3px; background: var(--wall); border-radius: 8px; overflow: hidden; }
+.thumb i { display: block; border-radius: 22%; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.14), 0 1px 0 rgba(0,0,0,.3); }
 
 /* ================= 스테이지 ================= */
 .chapter { margin-bottom: 18px; }
@@ -248,56 +248,68 @@ button:disabled { cursor: default; }
 .ta-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6FD3A0, var(--good)); transition: width .25s linear; }
 .ta-bar.warn i { background: linear-gradient(90deg, #FF9A8A, var(--bad)); }
 
+/* 보드: 키캡 스위치가 얹힌 케이스(플레이트) 위에 키캡이 줄지어 있는 모양 */
 .board-wrap { display: flex; justify-content: center; position: relative; }
-.board { --n: 7; width: min(100%, calc(100dvh - 330px), 460px); min-width: 260px; aspect-ratio: 1; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); border-radius: 18px; overflow: hidden; background: var(--wall); box-shadow: 0 0 0 3.5px var(--wall), 0 12px 28px rgba(74, 56, 48, .25); touch-action: none; position: relative; }
-.cell { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; box-shadow: inset -1px -1px 0 var(--grid); transition: filter .25s; }
-.cell::before { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,0) 60%); pointer-events: none; }
-.cell.r0 { background-color: var(--r0); } .cell.r1 { background-color: var(--r1); } .cell.r2 { background-color: var(--r2); }
-.cell.r3 { background-color: var(--r3); } .cell.r4 { background-color: var(--r4); } .cell.r5 { background-color: var(--r5); }
-.cell.r6 { background-color: var(--r6); } .cell.r7 { background-color: var(--r7); } .cell.r8 { background-color: var(--r8); }
-.cell .wl { position: absolute; background: var(--wall); pointer-events: none; z-index: 2; }
-.cell .wl.t { left: -1px; right: -1px; top: -1.5px; height: 3px; }
-.cell .wl.l { top: -1px; bottom: -1px; left: -1.5px; width: 3px; }
+.board { --n: 7; --plate: color-mix(in srgb, var(--wall) 80%, #fff); --wall-d: color-mix(in srgb, var(--wall) 62%, #000); --kbd-gap: clamp(4px, 2%, 10px); width: min(100%, calc(100dvh - 330px), 460px); min-width: 260px; aspect-ratio: 1; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); padding: var(--kbd-gap); border-radius: 24px; overflow: hidden; background: linear-gradient(155deg, color-mix(in srgb, var(--plate) 88%, #fff) 0%, var(--plate) 38%, color-mix(in srgb, var(--plate) 84%, #000) 100%); box-shadow: 0 0 0 3.5px var(--wall), 0 14px 30px rgba(40, 24, 16, .3), inset 0 2px 0 rgba(255,255,255,.16), inset 0 -5px 10px rgba(0,0,0,.35); touch-action: none; position: relative; }
+.cell { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; --rc: var(--r8); --rc-hi: color-mix(in srgb, var(--rc) 76%, #fff); --rc-lo: color-mix(in srgb, var(--rc) 78%, #2a1a12); transition: filter .25s; }
+.cell.r0 { --rc: var(--r0); } .cell.r1 { --rc: var(--r1); } .cell.r2 { --rc: var(--r2); }
+.cell.r3 { --rc: var(--r3); } .cell.r4 { --rc: var(--r4); } .cell.r5 { --rc: var(--r5); }
+.cell.r6 { --rc: var(--r6); } .cell.r7 { --rc: var(--r7); } .cell.r8 { --rc: var(--r8); }
+/* 키캡 몸체(아래 옆면) */
+.cap { position: absolute; inset: 3.5% 4.5% 5% 4.5%; border-radius: 20% / 18%; z-index: 0; pointer-events: none; background: linear-gradient(180deg, var(--rc-lo) 0%, color-mix(in srgb, var(--rc) 52%, #1a0f0b) 100%); box-shadow: 0 2px 3px rgba(20, 12, 8, .45), inset 0 1px 0 rgba(255,255,255,.22); transition: transform .08s cubic-bezier(.3,.7,.4,1), box-shadow .08s; will-change: transform; }
+/* 키캡 윗면 */
+.cap::before { content: ""; position: absolute; left: 5%; right: 5%; top: 5%; bottom: 15%; border-radius: 17% / 19%; background: linear-gradient(172deg, var(--rc-hi) 0%, var(--rc) 46%, color-mix(in srgb, var(--rc) 88%, #000) 100%); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.78), inset 0 -2px 0 rgba(0,0,0,.12), 0 1px 0 rgba(0,0,0,.22), 0 2px 3px rgba(0,0,0,.28); transition: transform .08s, box-shadow .08s; }
+/* 누르는 순간: 키캡이 아래로 쑥 내려가고 윗면 그림자가 줄어듦 */
+.cell.press .cap, .cell:active .cap { transform: translateY(6%) scale(.97); box-shadow: 0 1px 1px rgba(20, 12, 8, .4), inset 0 1px 0 rgba(255,255,255,.15); }
+.cell.press .cap::before, .cell:active .cap::before { box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.1), 0 0 0 rgba(0,0,0,.22), 0 1px 1px rgba(0,0,0,.22); }
+.cell.press, .cell.press:active { transform: none; filter: none; }
+.cell.hit .cap { animation: keyHit .19s cubic-bezier(.3,.7,.4,1); }
+@keyframes keyHit { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(6%) scale(.97); box-shadow: 0 1px 1px rgba(20, 12, 8, .4), inset 0 1px 0 rgba(255,255,255,.15); } 100% { transform: translateY(0) scale(1); } }
+/* 구역 경계 벽: 키캡 사이 홈을 따라 진한 선 */
+.cell .wl { position: absolute; background: var(--wall-d); pointer-events: none; z-index: 2; border-radius: 99px; }
+.cell .wl.t { left: 9%; right: 9%; top: -4.6%; height: 9.2%; }
+.cell .wl.l { top: 9%; bottom: 9%; left: -4.6%; width: 9.2%; }
 .cell.done { filter: saturate(.55) brightness(1.06); }
 :root[data-theme="dark"] .cell.done { filter: saturate(.5) brightness(.85); }
-.cell.xh::after { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.32); pointer-events: none; }
+.cell.xh::after { content: ""; position: absolute; inset: 3.5% 4.5% 5% 4.5%; border-radius: 20% / 18%; background: rgba(255,255,255,.32); pointer-events: none; }
 :root[data-theme="dark"] .cell.xh::after { background: rgba(255,255,255,.14); }
-.cell.press { filter: brightness(.92); }
-.mk { width: 46%; height: 46%; pointer-events: none; position: relative; z-index: 1; }
-.mk.x { color: rgba(59, 44, 38, .62); }
+.mk { width: 42%; height: 42%; margin-bottom: 9%; pointer-events: none; position: relative; z-index: 1; }
+.mk.x { color: rgba(59, 44, 38, .66); }
 .mk.x .ic { width: 100%; height: 100%; stroke-width: 3.2; }
 .mk.x.pop { animation: xIn .16s ease-out; }
 @keyframes xIn { from { transform: scale(.4); opacity: 0; } }
-.mk.dot { width: 18%; height: 18%; border-radius: 50%; background: rgba(59, 44, 38, .3); animation: xIn .2s ease-out; }
-.mk.wrong { width: 64%; height: 64%; border-radius: 50%; background: rgba(239, 83, 80, .18); display: grid; place-items: center; color: var(--bad); }
+.mk.dot { width: 18%; height: 18%; margin-bottom: 9%; border-radius: 50%; background: rgba(59, 44, 38, .34); box-shadow: 0 0 0 1.5px rgba(255,255,255,.5); animation: xIn .2s ease-out; }
+.mk.wrong { width: 58%; height: 58%; margin-bottom: 9%; border-radius: 50%; background: rgba(239, 83, 80, .2); display: grid; place-items: center; color: var(--bad); }
 .mk.wrong .ic { width: 70%; height: 70%; stroke-width: 3.4; }
-.cat { width: 92%; height: 92%; pointer-events: none; position: relative; z-index: 3; animation: catIn .42s cubic-bezier(.3,1.7,.5,1); }
+.cat { width: 82%; height: 82%; margin-bottom: 7%; pointer-events: none; position: relative; z-index: 3; animation: catIn .42s cubic-bezier(.3,1.7,.5,1); }
 .cat .cat-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(60,30,20,.25)); }
 @keyframes catIn { 0% { transform: scale(.1) translateY(30%); } 100% { transform: scale(1); } }
 .cell.win .cat { animation: hop .6s cubic-bezier(.3,1.5,.5,1) both; }
 @keyframes hop { 40% { transform: translateY(-26%) scale(1.12); } 70% { transform: translateY(0) scale(.95, 1.05); } }
 .cell.shake { animation: shake .4s; z-index: 4; }
-.cell.flash::after { content: ""; position: absolute; inset: 0; background: rgba(239, 83, 80, .35); animation: fadeOut .6s forwards; pointer-events: none; }
+.cell.flash::after { content: ""; position: absolute; inset: 3.5% 4.5% 5% 4.5%; border-radius: 20% / 18%; background: rgba(239, 83, 80, .35); animation: fadeOut .6s forwards; pointer-events: none; z-index: 4; }
 @keyframes shake { 15%, 55% { transform: translateX(-5px); } 35%, 75% { transform: translateX(5px); } }
 .spark { position: absolute; width: 8px; height: 8px; border-radius: 50%; z-index: 5; pointer-events: none; left: 50%; top: 50%; animation: spark .6s cubic-bezier(.1,.8,.3,1) forwards; }
 @keyframes spark { from { transform: translate(-50%, -50%) scale(1); opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity: 0; } }
 .ring { position: absolute; inset: 8%; border-radius: 50%; border: 3px solid #fff; z-index: 4; pointer-events: none; animation: ring .5s ease-out forwards; }
 @keyframes ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
-/* 색약 패턴 */
-.board.pat .cell.r0 { background-image: radial-gradient(rgba(0,0,0,.13) 1.5px, transparent 1.6px); background-size: 9px 9px; }
-.board.pat .cell.r1 { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.1) 0 2px, transparent 2px 8px); }
-.board.pat .cell.r2 { background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.1) 0 2px, transparent 2px 8px); }
-.board.pat .cell.r3 { background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,.1) 0 2px, transparent 2px 8px); }
-.board.pat .cell.r4 { background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.1) 0 2px, transparent 2px 8px); }
-.board.pat .cell.r5 { background-image: radial-gradient(circle at 50% 50%, transparent 3px, rgba(0,0,0,.1) 3.5px, transparent 4.5px); background-size: 12px 12px; }
-.board.pat .cell.r6 { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.09) 0 1.5px, transparent 1.5px 6px), repeating-linear-gradient(-45deg, rgba(0,0,0,.09) 0 1.5px, transparent 1.5px 6px); }
-.board.pat .cell.r7 { background-image: linear-gradient(rgba(0,0,0,.08) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.08) 2px, transparent 2px); background-size: 10px 10px; }
+/* 색약 패턴 (키캡 윗면에 무늬) */
+.board.pat .cap::after { content: ""; position: absolute; left: 5%; right: 5%; top: 5%; bottom: 15%; border-radius: 17% / 19%; pointer-events: none; }
+.board.pat .cell.r0 .cap::after { background-image: radial-gradient(rgba(0,0,0,.13) 1.5px, transparent 1.6px); background-size: 9px 9px; }
+.board.pat .cell.r1 .cap::after { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.1) 0 2px, transparent 2px 8px); }
+.board.pat .cell.r2 .cap::after { background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.1) 0 2px, transparent 2px 8px); }
+.board.pat .cell.r3 .cap::after { background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,.1) 0 2px, transparent 2px 8px); }
+.board.pat .cell.r4 .cap::after { background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.1) 0 2px, transparent 2px 8px); }
+.board.pat .cell.r5 .cap::after { background-image: radial-gradient(circle at 50% 50%, transparent 3px, rgba(0,0,0,.1) 3.5px, transparent 4.5px); background-size: 12px 12px; }
+.board.pat .cell.r6 .cap::after { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.09) 0 1.5px, transparent 1.5px 6px), repeating-linear-gradient(-45deg, rgba(0,0,0,.09) 0 1.5px, transparent 1.5px 6px); }
+.board.pat .cell.r7 .cap::after { background-image: linear-gradient(rgba(0,0,0,.08) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.08) 2px, transparent 2px); background-size: 10px 10px; }
+.board.pat .cell.r8 .cap::after { background-image: radial-gradient(rgba(0,0,0,.12) 1px, transparent 1.2px); background-size: 7px 7px; }
 /* 힌트 강조 */
-.cell.hl-unit::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--blue); z-index: 4; pointer-events: none; }
-.cell.hl-focus::after { content: ""; position: absolute; inset: 0; background: rgba(91,124,250,.32); box-shadow: inset 0 0 0 3px var(--blue); z-index: 4; pointer-events: none; }
-.cell.hl-place::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; background: rgba(47,181,116,.55); box-shadow: 0 0 0 4px rgba(47,181,116,.25); animation: pulse 1s infinite; z-index: 4; pointer-events: none; }
-.cell.hl-elim::after { content: ""; position: absolute; inset: 0; background: rgba(239,83,80,.24); box-shadow: inset 0 0 0 2px rgba(239,83,80,.7); animation: pulse 1s infinite; z-index: 4; pointer-events: none; }
-.cell.coach::after { content: ""; position: absolute; inset: 6%; border-radius: 50%; border: 3.5px solid #fff; box-shadow: 0 0 0 3px var(--accent), 0 0 18px var(--accent); animation: pulse 1s infinite; z-index: 6; pointer-events: none; }
+.cell.hl-unit::after { content: ""; position: absolute; inset: 2%; border-radius: 22% / 20%; box-shadow: inset 0 0 0 3px var(--blue); z-index: 4; pointer-events: none; }
+.cell.hl-focus::after { content: ""; position: absolute; inset: 4%; border-radius: 20% / 18%; background: rgba(91,124,250,.32); box-shadow: inset 0 0 0 3px var(--blue); z-index: 4; pointer-events: none; }
+.cell.hl-place::after { content: ""; position: absolute; inset: 14% 16% 24% 16%; border-radius: 50%; background: rgba(47,181,116,.55); box-shadow: 0 0 0 4px rgba(47,181,116,.25); animation: pulse 1s infinite; z-index: 4; pointer-events: none; }
+.cell.hl-elim::after { content: ""; position: absolute; inset: 3.5% 4.5% 5% 4.5%; border-radius: 20% / 18%; background: rgba(239,83,80,.24); box-shadow: inset 0 0 0 2px rgba(239,83,80,.7); animation: pulse 1s infinite; z-index: 4; pointer-events: none; }
+.cell.coach::after { content: ""; position: absolute; inset: 12% 14% 22% 14%; border-radius: 50%; border: 3.5px solid #fff; box-shadow: 0 0 0 3px var(--accent), 0 0 18px var(--accent); animation: pulse 1s infinite; z-index: 6; pointer-events: none; }
 @keyframes pulse { 50% { opacity: .45; } }
 
 .g-bottom { position: relative; margin-top: 16px; min-height: 112px; }
@@ -506,3 +518,6 @@ button:disabled { cursor: default; }
 .gift-box { margin: 18px auto 30px; }
 .mk.dot { width: 20%; height: 20%; max-width: 9px; max-height: 9px; min-width: 6px; min-height: 6px; background: rgba(59, 44, 38, .42); box-shadow: 0 0 0 1.5px rgba(255,255,255,.55); }
 .board.pat .mk.dot { background: rgba(59, 44, 38, .6); }
+.board.mini { border-radius: 14px; box-shadow: 0 0 0 3px var(--wall), 0 6px 14px rgba(40, 24, 16, .25); }
+.board.mini .cap { box-shadow: 0 1px 2px rgba(20, 12, 8, .4); }
+.board.mini .cell .wl { border-radius: 3px; }

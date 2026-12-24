@@ -5,7 +5,7 @@ import { CATS, CAT_BY_ID, RARE_LABEL, catSVG } from './cats.js';
 import { Social } from './social.js';
 import { icon as I } from './icons.js';
 
-export const APP_VER = '0.3.0';
+export const APP_VER = '0.4.0';
 const PALETTE = [
   { n: '분홍' }, { n: '주황' }, { n: '노랑' }, { n: '연두' }, { n: '민트' },
   { n: '하늘' }, { n: '보라' }, { n: '모래' }, { n: '회색' },
@@ -59,25 +59,79 @@ darkMQ && darkMQ.addEventListener && darkMQ.addEventListener('change', applyThem
 applyTheme();
 
 // ---------- 소리·진동 ----------
-let AC = null;
+let AC = null, NOISE = null;
+function audio() {
+  AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function noiseBuf(ac) {
+  if (NOISE) return NOISE;
+  const len = Math.floor(ac.sampleRate * 0.4);
+  const b = ac.createBuffer(1, len, ac.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  NOISE = b; return b;
+}
 function tone(freqs, dur = 0.12, type = 'sine', vol = 0.12, delay = 0) {
   if (!S.set.sound) return;
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const t0 = AC.currentTime + delay;
-    const o = AC.createOscillator(), g = AC.createGain();
+    const ac = audio();
+    const t0 = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
     o.type = type;
     o.frequency.setValueAtTime(freqs[0], t0);
     freqs.forEach((f, i) => { if (i) o.frequency.linearRampToValueAtTime(f, t0 + (dur * i) / (freqs.length - 1)); });
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + dur + 0.03);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.03);
   } catch { }
 }
+// 키캡 타건음: 짧은 클릭 어택 + 묵직한 바닥 thock (파일 없이 Web Audio로 합성, 누를 때마다 미세하게 다름)
+// kind: 'x'(✕ 표시) · 'place'(고양이 놓기, 더 묵직) · 'erase'(지우기, 가볍게)
+function keycap(kind = 'x') {
+  if (!S.set.sound) return;
+  try {
+    const ac = audio();
+    const t0 = ac.currentTime + 0.001;
+    const pitch = 0.9 + Math.random() * 0.2;
+    const cfg = {
+      x: { click: 3100, cVol: 0.17, cDur: 0.022, th: 190, tVol: 0.17, tDur: 0.075, low: 0.55, lp: 720 },
+      place: { click: 2700, cVol: 0.16, cDur: 0.026, th: 148, tVol: 0.24, tDur: 0.105, low: 0.62, lp: 600 },
+      erase: { click: 3900, cVol: 0.11, cDur: 0.016, th: 240, tVol: 0.09, tDur: 0.05, low: 0.4, lp: 900 },
+    }[kind] || { click: 3100, cVol: 0.17, cDur: 0.022, th: 190, tVol: 0.17, tDur: 0.075, low: 0.55, lp: 720 };
+    // 1) 스위치 클릭 어택 — 밴드패스 노이즈 버스트
+    const ns = noiseBuf(ac);
+    const s1 = ac.createBufferSource(); s1.buffer = ns;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = cfg.click * pitch; bp.Q.value = 1.1;
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+    const g1 = ac.createGain();
+    g1.gain.setValueAtTime(0.0001, t0); g1.gain.exponentialRampToValueAtTime(cfg.cVol, t0 + 0.002); g1.gain.exponentialRampToValueAtTime(0.0001, t0 + cfg.cDur);
+    s1.connect(bp).connect(hp).connect(g1).connect(ac.destination);
+    s1.start(t0, Math.random() * 0.2); s1.stop(t0 + cfg.cDur + 0.02);
+    // 2) 바닥 닿는 thock — 떨어지는 저음 사인
+    const o = ac.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(cfg.th * 1.9 * pitch, t0); o.frequency.exponentialRampToValueAtTime(cfg.th * pitch, t0 + 0.035);
+    const g2 = ac.createGain();
+    g2.gain.setValueAtTime(0.0001, t0); g2.gain.exponentialRampToValueAtTime(cfg.tVol, t0 + 0.004); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + cfg.tDur);
+    o.connect(g2).connect(ac.destination); o.start(t0); o.stop(t0 + cfg.tDur + 0.02);
+    // 3) 하우징 울림 — 낮게 걸러진 짧은 노이즈
+    const s2 = ac.createBufferSource(); s2.buffer = ns;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cfg.lp * pitch; lp.Q.value = 0.7;
+    const g3 = ac.createGain();
+    g3.gain.setValueAtTime(0.0001, t0); g3.gain.exponentialRampToValueAtTime(cfg.cVol * cfg.low, t0 + 0.004); g3.gain.exponentialRampToValueAtTime(0.0001, t0 + cfg.cDur * 1.8);
+    s2.connect(lp).connect(g3).connect(ac.destination);
+    s2.start(t0, Math.random() * 0.2); s2.stop(t0 + 0.08);
+  } catch { }
+}
+// 첫 터치에서 오디오 잠금을 풀어 둠 (모바일·APK 자동재생 제한 대비)
+function unlockAudio() { if (!S.set.sound) return; try { audio(); } catch { } }
+window.addEventListener('pointerdown', unlockAudio, { passive: true });
 const sfx = {
   tap: () => tone([900], 0.05, 'sine', 0.04),
-  x: () => tone([560, 430], 0.07, 'triangle', 0.05),
-  cat: () => { tone([660, 990], 0.14, 'triangle', 0.11); tone([1320], 0.16, 'sine', 0.05, 0.08); },
-  bad: () => { tone([220, 140], 0.28, 'square', 0.05); tone([180, 110], 0.3, 'sine', 0.08); },
+  x: () => keycap('x'),
+  erase: () => keycap('erase'),
+  cat: () => { keycap('place'); tone([660, 990], 0.14, 'triangle', 0.09, 0.03); tone([1320], 0.16, 'sine', 0.04, 0.11); },
+  bad: () => { keycap('x'); tone([220, 140], 0.28, 'square', 0.05); tone([180, 110], 0.3, 'sine', 0.08); },
   win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone([f], 0.22, 'triangle', 0.09, i * 0.09)),
   star: k => tone([784 * Math.pow(1.26, k)], 0.25, 'triangle', 0.09),
   coin: () => { tone([988], 0.07, 'square', 0.03); tone([1318], 0.12, 'square', 0.03, 0.06); },
@@ -244,7 +298,7 @@ function showRules() {
   let mini = `<div class="board mini" style="--n:${p.n};width:180px;min-width:0">`;
   for (let i = 0; i < p.n * p.n; i++) {
     const r = (i / p.n) | 0, c = i % p.n, g = p.reg[i];
-    mini += `<div class="cell r${o[g]}">${r > 0 && p.reg[i - p.n] !== g ? '<i class="wl t"></i>' : ''}${c > 0 && p.reg[i - 1] !== g ? '<i class="wl l"></i>' : ''}${p.sol[r] === c ? `<div class="cat" style="animation:none">${catSVG(CATS[0])}</div>` : ''}</div>`;
+    mini += `<div class="cell r${o[g]}"><i class="cap"></i>${r > 0 && p.reg[i - p.n] !== g ? '<i class="wl t"></i>' : ''}${c > 0 && p.reg[i - 1] !== g ? '<i class="wl l"></i>' : ''}${p.sol[r] === c ? `<div class="cat" style="animation:none">${catSVG(CATS[0])}</div>` : ''}</div>`;
   }
   mini += '</div>';
   sheet(`<h3>이렇게 놀아요</h3>${mini}
@@ -403,7 +457,7 @@ function renderGame() {
   let cells = '';
   for (let i = 0; i < N * N; i++) {
     const r = (i / N) | 0, c = i % N, g = G.p.reg[i];
-    cells += `<div class="cell r${G.cidx[i]}" data-i="${i}">${r > 0 && G.p.reg[i - N] !== g ? '<i class="wl t"></i>' : ''}${c > 0 && G.p.reg[i - 1] !== g ? '<i class="wl l"></i>' : ''}</div>`;
+    cells += `<div class="cell r${G.cidx[i]}" data-i="${i}"><i class="cap"></i>${r > 0 && G.p.reg[i - N] !== g ? '<i class="wl t"></i>' : ''}${c > 0 && G.p.reg[i - 1] !== g ? '<i class="wl l"></i>' : ''}</div>`;
   }
   screen('game', `
     <div class="g-top"><button class="ibtn" id="bPause" aria-label="${ta ? '그만하기' : '일시정지'}">${I(ta ? 'x' : 'pause')}</button><div class="g-title"><b>${esc(G.title)}</b><small>${esc(G.sub || '')}</small></div><button class="ibtn" id="bRule" aria-label="규칙">${I('circle-help')}</button></div>
@@ -440,6 +494,12 @@ function updateTools() {
   if (hb && G.mode !== 'ta') hb.outerHTML = G.freeHint > 0 ? `<span id="hintBadge" class="badge">무료</span>` : `<span id="hintBadge" class="badge cost">${I('fish')}${HINT_COST}</span>`;
 }
 function cellEl(i) { return document.querySelector(`#board .cell[data-i="${i}"]`); }
+// 키캡이 눌리는 애니메이션 (짧은 톡에도 보이도록)
+function keyHit(i) {
+  const el = cellEl(i); if (!el) return;
+  el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+  clearTimeout(el._hitT); el._hitT = setTimeout(() => el.classList.remove('hit'), 210);
+}
 function paintCell(i, anim) {
   const el = cellEl(i); if (!el) return;
   el.querySelectorAll('.mk,.cat').forEach(x => x.remove());
@@ -515,8 +575,8 @@ function bindBoard() {
 function setMark(i, v, changes, anim) { if (G.mark[i] === v) return; changes.push([i, G.mark[i]]); G.mark[i] = v; paintCell(i, anim); }
 function paintDrag(i) {
   const m = G.mark[i];
-  if (drag.paint === 'x' && m === 0) { setMark(i, 1, drag.changes, true); sfx.x(); vib(4); }
-  if (drag.paint === 'erase' && (m === 1 || m === 2)) { setMark(i, 0, drag.changes); sfx.tap(); }
+  if (drag.paint === 'x' && m === 0) { setMark(i, 1, drag.changes, true); keyHit(i); sfx.x(); vib(4); }
+  if (drag.paint === 'erase' && (m === 1 || m === 2)) { setMark(i, 0, drag.changes); keyHit(i); sfx.erase(); }
   clearHint();
 }
 function tap(i) {
@@ -526,7 +586,7 @@ function tap(i) {
   const now = performance.now();
   if (S.set.placeMode || (COACH && COACH.step === 0)) {
     if (COACH && COACH.step === 0 && !S.set.placeMode) {
-      if (lastTap.i === i && now - lastTap.t < 380) { lastTap = { i: -1, t: 0 }; tryPlace(i); } else { lastTap = { i, t: now }; vib(5); }
+      if (lastTap.i === i && now - lastTap.t < 380) { lastTap = { i: -1, t: 0 }; tryPlace(i); } else { lastTap = { i, t: now }; keyHit(i); vib(5); }
       return;
     }
     tryPlace(i); return;
@@ -538,8 +598,9 @@ function tap(i) {
     tryPlace(i); return;
   }
   lastTap = { i, t: now };
+  keyHit(i);
   const ch = []; setMark(i, m === 0 ? 1 : 0, ch, true); ch.tapX = true; G.undo.push(ch);
-  m === 0 ? sfx.x() : sfx.tap(); vib(5);
+  m === 0 ? sfx.x() : sfx.erase(); vib(5);
   clearHint(); updateTools(); persistGame();
 }
 function tryPlace(i) {
@@ -547,6 +608,7 @@ function tryPlace(i) {
   const N = G.N; const r = (i / N) | 0, c = i % N;
   if (G.mark[i] === 4 || G.mark[i] === 3) return;
   if (COACH && COACH.step === 0 && i !== COACH.target) { toast('반짝이는 칸을 두 번 톡톡 눌러 보세요', 'hand'); return; }
+  keyHit(i);
   clearHint();
   if (G.p.sol[r] === c) {
     const ch = []; setMark(i, 4, ch);
@@ -574,8 +636,8 @@ function undo() {
   if (G.done) return;
   const ch = G.undo.pop();
   if (!ch) { toast('되돌릴 게 없어요', 'undo-2'); return; }
-  for (let k = ch.length - 1; k >= 0; k--) { const [i, v] = ch[k]; G.mark[i] = v; paintCell(i); }
-  sfx.tap(); clearHint(); refreshDone(); updateTools(); persistGame();
+  for (let k = ch.length - 1; k >= 0; k--) { const [i, v] = ch[k]; G.mark[i] = v; paintCell(i); keyHit(i); }
+  sfx.erase(); clearHint(); refreshDone(); updateTools(); persistGame();
 }
 
 // 일시정지
@@ -686,7 +748,7 @@ function showHint() {
 function applyHint(s) {
   clearHint();
   if (s.kind === 'wrongX') { const ch = []; setMark(s.fixX, 0, ch); G.undo.push(ch); updateTools(); persistGame(); return; }
-  if (s.elim.length) { const ch = []; for (const i of s.elim) if (G.mark[i] === 0) setMark(i, 1, ch, true); if (ch.length) G.undo.push(ch); sfx.x(); updateTools(); persistGame(); }
+  if (s.elim.length) { const ch = []; for (const i of s.elim) if (G.mark[i] === 0) { setMark(i, 1, ch, true); keyHit(i); } if (ch.length) G.undo.push(ch); sfx.x(); updateTools(); persistGame(); }
   for (const i of s.place) tryPlace(i);
 }
 function clearHighlights() { document.querySelectorAll('.hl-unit,.hl-focus,.hl-elim,.hl-place').forEach(el => el.classList.remove('hl-unit', 'hl-focus', 'hl-elim', 'hl-place')); }
@@ -877,7 +939,7 @@ function renderSettings() {
     <div class="sec">플레이</div>
     <div class="list">${row('autoX', 'eye', 'c-bg3', '못 가는 칸 점 표시', '고양이 주변 못 가는 칸에 점을 찍어요')}${row('placeMode', 'paw-print', 'c-bg1', '톡 한 번에 고양이 놓기', '✕는 손가락으로 끌어서 표시')}</div>
     <div class="sec">소리·진동</div>
-    <div class="list">${row('sound', 'volume-2', 'c-bg2', '소리', '효과음')}${row('vib', 'vibrate', 'c-bg5', '진동', '놓을 때·틀릴 때 짧게 떨려요')}</div>
+    <div class="list">${row('sound', 'volume-2', 'c-bg2', '소리', '효과음 · 키캡 타건음')}${row('vib', 'vibrate', 'c-bg5', '진동', '놓을 때·틀릴 때 짧게 떨려요')}</div>
     <div class="sec">도움</div>
     <div class="list">${link('bRules', 'circle-help', 'c-bg4', '규칙 보기')}${link('bTut', 'hand', 'c-bg3', '처음 배우기 다시 하기', '스테이지 1에서 하나씩 알려 줘요')}${link('bNick', 'pencil', 'c-bg2', '내 이름', esc(S.nick || '아직 없음'))}</div>
     <div class="list">${link('bReset', 'trash-2', 'c-bg7', '기록 모두 지우기', '스테이지·도감·츄르·기록이 사라져요', 'danger')}</div>
