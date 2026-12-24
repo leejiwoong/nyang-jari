@@ -248,9 +248,10 @@ button:disabled { cursor: default; }
 .ta-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6FD3A0, var(--good)); transition: width .25s linear; }
 .ta-bar.warn i { background: linear-gradient(90deg, #FF9A8A, var(--bad)); }
 
-/* 보드: 키캡 스위치가 얹힌 케이스(플레이트) 위에 키캡이 줄지어 있는 모양 */
+/* 보드: 뒤판(회색 판) 없이 키캡만 바탕 위에 떠 있는 모양 */
 .board-wrap { display: flex; justify-content: center; position: relative; }
-.board { --n: 7; --plate: color-mix(in srgb, var(--wall) 80%, #fff); --wall-d: color-mix(in srgb, var(--wall) 62%, #000); --kbd-gap: clamp(4px, 2%, 10px); width: min(100%, calc(100dvh - 330px), 460px); min-width: 260px; aspect-ratio: 1; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); padding: var(--kbd-gap); border-radius: 24px; overflow: hidden; background: linear-gradient(155deg, color-mix(in srgb, var(--plate) 88%, #fff) 0%, var(--plate) 38%, color-mix(in srgb, var(--plate) 84%, #000) 100%); box-shadow: 0 0 0 3.5px var(--wall), 0 14px 30px rgba(40, 24, 16, .3), inset 0 2px 0 rgba(255,255,255,.16), inset 0 -5px 10px rgba(0,0,0,.35); touch-action: none; position: relative; }
+.board { --n: 7; --wall-d: color-mix(in srgb, var(--wall) 66%, #000); width: min(100%, calc(100dvh - 330px), 460px); min-width: 260px; aspect-ratio: 1; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); background: none; touch-action: none; position: relative; }
+:root[data-theme="dark"] .board { --wall-d: #75676f; }
 .cell { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; --rc: var(--r8); --rc-hi: color-mix(in srgb, var(--rc) 76%, #fff); --rc-lo: color-mix(in srgb, var(--rc) 78%, #2a1a12); transition: filter .25s; }
 .cell.r0 { --rc: var(--r0); } .cell.r1 { --rc: var(--r1); } .cell.r2 { --rc: var(--r2); }
 .cell.r3 { --rc: var(--r3); } .cell.r4 { --rc: var(--r4); } .cell.r5 { --rc: var(--r5); }
@@ -518,6 +519,5 @@ button:disabled { cursor: default; }
 .gift-box { margin: 18px auto 30px; }
 .mk.dot { width: 20%; height: 20%; max-width: 9px; max-height: 9px; min-width: 6px; min-height: 6px; background: rgba(59, 44, 38, .42); box-shadow: 0 0 0 1.5px rgba(255,255,255,.55); }
 .board.pat .mk.dot { background: rgba(59, 44, 38, .6); }
-.board.mini { border-radius: 14px; box-shadow: 0 0 0 3px var(--wall), 0 6px 14px rgba(40, 24, 16, .25); }
 .board.mini .cap { box-shadow: 0 1px 2px rgba(20, 12, 8, .4); }
 .board.mini .cell .wl { border-radius: 3px; }
