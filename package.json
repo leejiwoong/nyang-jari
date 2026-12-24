@@ -1,6 +1,6 @@
 {
   "name": "nyang-jari",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "냥자리 - 고양이 자리 찾기 논리 퍼즐 (광고 없음, 오프라인)",
