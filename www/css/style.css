@@ -296,8 +296,8 @@ body:has(.screen.game-scr) .toast { bottom: calc(env(safe-area-inset-bottom) + 1
 @keyframes keyHit { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(4.5%) scale(.985); box-shadow: 0 1px 1px var(--cap-sh-soft), inset 0 1px 0 rgba(255,255,255,.2); } 100% { transform: translateY(0) scale(1); } }
 /* 구역 경계선: 키캡 홈 한가운데를 따라가는 가늘고 둥근 웜 브라운 선 */
 .cell .wl { position: absolute; background: linear-gradient(180deg, var(--wall) 0%, var(--wall-d) 100%); pointer-events: none; z-index: 2; border-radius: 99px; box-shadow: 0 0 0 .8px rgba(255,249,240,.55), 0 1px 1px rgba(90,50,25,.18), inset 0 1px 0 rgba(255,255,255,.22); }
-.cell .wl.t { left: 2.5%; right: 2.5%; top: -4.2%; height: 6.4%; }
-.cell .wl.l { top: 2.5%; bottom: 2.5%; left: -3.2%; width: 6.4%; }
+.cell .wl.t { left: -2%; right: -2%; top: -4.2%; height: 6.4%; }
+.cell .wl.l { top: -2%; bottom: -2%; left: -3.2%; width: 6.4%; }
 :root[data-theme="dark"] .cell .wl { box-shadow: 0 0 0 .8px rgba(0,0,0,.4), 0 1px 1px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.12); }
 .cell.done { filter: saturate(.42) brightness(1.04); }
 :root[data-theme="dark"] .cell.done { filter: saturate(.38) brightness(.8); }
@@ -570,7 +570,7 @@ body:has(.screen.game-scr) .toast { bottom: calc(env(safe-area-inset-bottom) + 1
 .board.pat .mk.dot { background: rgba(59, 44, 38, .6); }
 .board.mini .cap { box-shadow: 0 1px 2px var(--cap-sh), inset 0 1px 0 rgba(255,255,255,.25); }
 .board.mini .cell .wl { border-radius: 3px; box-shadow: none; }
-.board.mini .cell .wl.t { top: -2.8%; height: 4.8%; left: 1%; right: 1%; }
-.board.mini .cell .wl.l { left: -2.4%; width: 4.8%; top: 1%; bottom: 1%; }
+.board.mini .cell .wl.t { top: -2.8%; height: 4.8%; left: -1%; right: -1%; }
+.board.mini .cell .wl.l { left: -2.4%; width: 4.8%; top: -1%; bottom: -1%; }
 .board.mini { border-radius: 16px; padding: 5px; box-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 0 0 1px rgba(196,150,112,.16), 0 5px 14px rgba(150,96,58,.12); }
 :root[data-theme="dark"] .board.mini { box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 0 0 1px rgba(255,255,255,.05), 0 6px 16px rgba(0,0,0,.35); }

@@ -5,7 +5,7 @@ import { CATS, CAT_BY_ID, RARE_LABEL, catSVG } from './cats.js';
 import { Social } from './social.js';
 import { icon as I } from './icons.js';
 
-export const APP_VER = '0.5.1';
+export const APP_VER = '0.5.2';
 const PALETTE = [
   { n: '코랄' }, { n: '주황' }, { n: '노랑' }, { n: '연두' }, { n: '민트' },
   { n: '하늘' }, { n: '남색' }, { n: '보라' }, { n: '자주' },
