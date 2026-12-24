@@ -31,8 +31,11 @@ export const CATS = [
 export const CAT_BY_ID = Object.fromEntries(CATS.map(c => [c.id, c]));
 export const RARE_LABEL = { 1: '흔함', 2: '희귀', 3: '전설' };
 
+// AI 그림이 있는 고양이 id (www/art/cats/<id>.webp). 없으면 아래 SVG 그림으로 그림
+export const ART = new Set([]);
 let uid = 0;
 export function catSVG(cat, opt = {}) {
+  if (ART.has(cat.id)) return `<img class="cat-svg cat-img${opt.silhouette ? ' sil' : ''}" src="art/cats/${cat.id}.webp" alt="" draggable="false">`;
   const id = 'k' + (++uid);
   const happy = opt.happy;
   const sil = opt.silhouette;

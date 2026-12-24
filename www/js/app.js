@@ -2,8 +2,9 @@
 import { rng, hashStr, generatePuzzle, decode, makeUnits, findStep, attacks, TIERS } from './engine.js';
 import { LEVELS } from './levels.js';
 import { CATS, CAT_BY_ID, RARE_LABEL, catSVG } from './cats.js';
+import { Social } from './social.js';
 
-export const APP_VER = '0.1.0';
+export const APP_VER = '0.2.0';
 const PALETTE = [
   { c: '#FFB8C6', n: '분홍' }, { c: '#FFCB8E', n: '주황' }, { c: '#FFEC8A', n: '노랑' },
   { c: '#C5EB9B', n: '연두' }, { c: '#9EE3D2', n: '민트' }, { c: '#A9D3FF', n: '하늘' },
@@ -29,7 +30,7 @@ function defaults() {
     daily: {}, streak: { cur: 0, best: 0, last: '' },
     stats: { played: 0, cleared: 0, perfect: 0, best: {}, ta: 0, mist: 0, hints: 0 },
     set: { autoX: true, sound: true, vib: true, placeMode: false },
-    tut: false, cur: null,
+    tut: false, cur: null, nick: '',
   };
 }
 let S;
@@ -136,6 +137,7 @@ function renderHome() {
         <button class="btn col" id="bDex">📖 고양이 도감<span class="sub">${ownedN}/${CATS.length}마리</span></button>
         <button class="btn col" id="bStats">📊 기록<span class="sub">${S.stats.cleared}판 클리어</span></button>
       </div>
+      <button class="btn" id="bFriends">👥 친구 순위표 <span class="sub" style="display:inline">${Social.room ? '· 방 ' + Social.room : '· 친구랑 기록 겨루기'}</span></button>
     </div>
     <div class="note">광고 없음 · 오프라인 플레이 · v${APP_VER}</div>`;
   const on = (id, f) => { const el = document.getElementById(id); el && el.addEventListener('click', () => { sfx.tap(); f(); }); };
@@ -147,6 +149,7 @@ function renderHome() {
   on('bFree', renderFree);
   on('bDex', renderDex);
   on('bStats', renderStats);
+  on('bFriends', renderFriends);
   if (!S.tut) showRules(true);
 }
 
@@ -575,6 +578,7 @@ function win() {
   }
   addCoins(reward);
   save();
+  syncFriends();
   setTimeout(() => {
     confetti();
     const nextBtn = G.mode === 'stage' && G.id < LEVELS.length - 1 ? `<button class="btn primary" id="mNext">다음 스테이지 ▶</button>` : G.mode === 'free' ? `<button class="btn primary" id="mAgain">한 판 더</button>` : '';
@@ -610,7 +614,7 @@ function endTA() {
   const n = TA.solved; const prev = S.stats.ta;
   if (n > prev) S.stats.ta = n;
   if (G) G.done = true;
-  save(); TA = null; stopTimer();
+  save(); TA = null; stopTimer(); syncFriends();
   modal(`<h3>⏱️ 시간 끝!</h3><div class="stars" style="font-size:44px">${n}개</div><p>${n > prev ? '🎉 최고 기록 경신!' : `최고 기록 ${prev}개`}</p><p>🐟 +${n * 3} 받았어요</p><div class="btns"><button class="btn primary" id="mRe">다시 도전</button><button class="btn" id="mHome">홈으로</button></div>`, bg => {
     bg.querySelector('#mRe').onclick = () => { closeModal(); startTA(); };
     bg.querySelector('#mHome').onclick = () => { closeModal(); renderHome(); };
@@ -641,7 +645,7 @@ function renderDex() {
     const c = CAT_BY_ID[b.dataset.id];
     if (!S.owned[c.id]) { toast('아직 못 만난 고양이예요'); return; }
     modal(`<div class="cat-big" style="width:140px;height:140px;margin:0 auto">${catSVG(c)}</div><h3>${esc(c.name)}</h3><div class="r${c.rare}c" style="font-weight:800">${RARE_LABEL[c.rare]}</div><p>${esc(c.desc)}</p><div class="btns"><button class="btn primary" id="mFav">${S.fav === c.id ? '⭐ 지금 대표 고양이' : '대표 고양이로 정하기'}</button><button class="btn" id="mClose">닫기</button></div>`, bg => {
-      bg.querySelector('#mFav').onclick = () => { S.fav = c.id; save(); closeModal(); renderDex(); };
+      bg.querySelector('#mFav').onclick = () => { S.fav = c.id; save(); syncFriends(); closeModal(); renderDex(); };
       bg.querySelector('#mClose').onclick = closeModal;
     });
   });
@@ -687,6 +691,106 @@ function renderSettings() {
     bg.querySelector('#mY').onclick = () => { localStorage.removeItem(SAVE_KEY); S = defaults(); save(); closeModal(); renderHome(); };
     bg.querySelector('#mN').onclick = closeModal;
   });
+}
+
+// ---------- 친구 순위표 ----------
+function myRecord() {
+  const days = Object.keys(S.daily).sort();
+  const last = days[days.length - 1] || '';
+  const alive = S.streak.last === today() || S.streak.last === addDays(today(), -1);
+  return {
+    name: (S.nick || '냥집사').slice(0, 8), cat: S.fav || 'cheese',
+    stage: Object.keys(S.stage.stars).length,
+    stars: Object.values(S.stage.stars).reduce((a, b) => a + b, 0),
+    streak: alive ? S.streak.cur : 0, ta: S.stats.ta || 0,
+    dd: last, dt: last ? Math.min(864000, S.daily[last].t || 0) : 0, ver: APP_VER,
+  };
+}
+function syncFriends() { if (Social.room && S.nick) Social.sync(myRecord()).catch(() => { }); }
+const cleanNick = v => String(v || '').replace(/[<>&"'`\\/]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
+let FR_TAB = 'daily';
+function askNick(after) {
+  modal(`<h3>친구에게 보일 이름</h3><p>순위표에 이 이름과 대표 고양이가 보여요. (최대 8글자)</p>
+    <input id="nickIn" maxlength="8" value="${esc(S.nick)}" placeholder="예: 지웅" class="txt-in">
+    <div class="btns"><button class="btn primary" id="mOk">좋아요</button><button class="btn" id="mNo">취소</button></div>`, bg => {
+    const inp = bg.querySelector('#nickIn'); setTimeout(() => inp.focus(), 50);
+    bg.querySelector('#mOk').onclick = () => { const v = cleanNick(inp.value); if (!v) { toast('이름을 적어 주세요'); return; } S.nick = v; save(); closeModal(); after && after(); };
+    bg.querySelector('#mNo').onclick = closeModal;
+  });
+}
+function renderFriends() {
+  const room = Social.room;
+  let html = `<div class="top"><button class="icon-btn" id="bBack">←</button><h2>친구 순위표</h2>${coinsHTML()}</div>`;
+  if (!room) {
+    html += `<div class="card" style="text-align:center"><div style="font-size:44px">👥</div><div style="font-weight:900;font-size:17px;margin:4px 0">친구 방에서 기록 겨루기</div>
+      <p style="color:var(--sub);font-size:14px;margin:4px 0 12px;line-height:1.5">방을 만들고 6자리 코드를 친구에게 알려 주세요.<br>같은 방 친구끼리만 오늘의 퍼즐 시간·스테이지·타임어택·연속 출석을 겨뤄요.</p>
+      <button class="btn primary" id="bMake" style="width:100%">🏠 새 방 만들기</button></div>
+      <div class="card"><div style="font-weight:900;margin-bottom:8px">친구 방에 들어가기</div>
+      <div style="display:flex;gap:8px"><input id="codeIn" maxlength="6" placeholder="방 코드 6자리" class="txt-in code"><button class="btn blue" id="bJoin" style="min-height:48px">들어가기</button></div></div>
+      <div class="note">회원가입 없이 이 기기에 익명 아이디가 만들어져요. 이름·대표 고양이·기록 숫자만 올라가요.</div>`;
+    $app.innerHTML = html;
+    document.getElementById('bBack').onclick = renderHome;
+    const enter = code => {
+      const go = async () => {
+        try { await Social.sync(myRecord(), code); } catch { toast('인터넷 연결을 확인해 주세요'); return; }
+        Social.room = code; sfx.win(); renderFriends();
+      };
+      S.nick ? go() : askNick(go);
+    };
+    document.getElementById('bMake').onclick = () => enter(Social.newCode());
+    document.getElementById('bJoin').onclick = () => { const c = document.getElementById('codeIn').value.trim().toUpperCase(); if (!Social.validCode(c)) { toast('방 코드는 영문·숫자 6자리예요'); return; } enter(c); };
+    return;
+  }
+  const tabs = [['daily', '📅 오늘'], ['stage', '🧩 스테이지'], ['ta', '⏱️ 타임'], ['streak', '🔥 출석']];
+  html += `<div class="card room-card"><div><div style="font-size:12px;color:var(--sub);font-weight:800">우리 방 코드</div><div class="rcode">${room}</div></div><button class="btn blue" id="bShare" style="min-height:44px;font-size:14px">코드 보내기</button></div>
+    <div class="ftabs">${tabs.map(([k, t]) => `<button data-t="${k}" class="${FR_TAB === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div id="rank" class="card"><div class="note" style="margin:8px 0">불러오는 중…</div></div>
+    <div class="menu-row"><button class="btn" id="bRf">🔄 새로고침</button><button class="btn" id="bNick">✏️ 이름 바꾸기</button></div>
+    <button class="btn" id="bOut" style="width:100%;margin-top:10px;color:var(--bad)">방 나가기</button>`;
+  $app.innerHTML = html;
+  document.getElementById('bBack').onclick = renderHome;
+  document.getElementById('bShare').onclick = async () => {
+    const text = `냥자리 친구 방에 들어와! 방 코드: ${room}\n웹: https://leejiwoong.github.io/nyang-jari/`;
+    try { if (navigator.share) { await navigator.share({ text }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(text); toast('초대 문구를 복사했어요'); } catch { toast('방 코드: ' + room); }
+  };
+  $app.querySelectorAll('.ftabs button').forEach(b => b.onclick = () => { FR_TAB = b.dataset.t; sfx.tap(); $app.querySelectorAll('.ftabs button').forEach(x => x.classList.toggle('on', x === b)); drawRank(); });
+  document.getElementById('bRf').onclick = () => { sfx.tap(); loadRank(); };
+  document.getElementById('bNick').onclick = () => askNick(loadRank);
+  document.getElementById('bOut').onclick = () => modal(`<h3>방에서 나갈까요?</h3><p>이 방 순위표에서 내 기록이 지워져요. 코드로 다시 들어올 수 있어요.</p><div class="btns"><button class="btn primary" id="mY">나가기</button><button class="btn" id="mN">취소</button></div>`, bg => {
+    bg.querySelector('#mY').onclick = async () => { closeModal(); await Social.leave(); renderFriends(); };
+    bg.querySelector('#mN').onclick = closeModal;
+  });
+  let players = null;
+  async function loadRank() {
+    const el = document.getElementById('rank'); if (!el) return;
+    try {
+      if (S.nick) await Social.sync(myRecord(), room);
+      players = await Social.players(room);
+    } catch { el.innerHTML = '<div class="note" style="margin:8px 0">인터넷에 연결되면 친구 순위가 보여요 📶</div>'; return; }
+    drawRank();
+  }
+  function drawRank() {
+    const el = document.getElementById('rank'); if (!el || !players) return;
+    const me = Social.me(); const td = today(), yd = addDays(td, -1);
+    const val = p => FR_TAB === 'daily' ? (p.dd === td ? p.dt : null) : FR_TAB === 'stage' ? (p.stage || 0) : FR_TAB === 'ta' ? (p.ta || 0) : ((p.dd === td || p.dd === yd) ? (p.streak || 0) : 0);
+    const label = (p, v) => FR_TAB === 'daily' ? (v == null ? '아직' : fmt(v)) : FR_TAB === 'stage' ? `${v}판 <small>★${p.stars || 0}</small>` : FR_TAB === 'ta' ? `${v}개` : `${v}일`;
+    const list = players.map(p => ({ p, v: val(p) })).sort((a, b) => {
+      if (FR_TAB === 'daily') { if (a.v == null) return b.v == null ? 0 : 1; if (b.v == null) return -1; return a.v - b.v; }
+      return (b.v - a.v) || (FR_TAB === 'stage' ? (b.p.stars || 0) - (a.p.stars || 0) : 0);
+    });
+    if (!list.length) { el.innerHTML = '<div class="note" style="margin:8px 0">아직 아무도 없어요. 코드를 친구에게 보내 보세요!</div>'; return; }
+    let rank = 0, prevV;
+    const head = { daily: `오늘(${td.slice(5).replace('-', '/')}) 퍼즐을 빨리 푼 순서`, stage: '깬 스테이지 수 (같으면 별 많은 순)', ta: '타임어택 3분 최고 기록', streak: '오늘의 퍼즐 연속 출석' }[FR_TAB];
+    el.innerHTML = `<div class="rk-head">${head} · ${list.length}명</div>` + list.map(({ p, v }, i) => {
+      const counted = !(FR_TAB === 'daily' && v == null);
+      if (counted && v !== prevV) rank = i + 1; prevV = v;
+      const medal = !counted ? '·' : rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+      const cat = CAT_BY_ID[p.cat] || CATS[0];
+      return `<div class="rk ${p.uid === me ? 'me' : ''} ${counted ? '' : 'dim'}"><span class="rk-n">${medal}</span><span class="rk-cat">${catSVG(cat)}</span><span class="rk-name">${esc(p.name || '냥집사')}${p.uid === me ? ' <b>나</b>' : ''}</span><span class="rk-v">${label(p, v)}</span></div>`;
+    }).join('');
+  }
+  loadRank();
 }
 
 // ---------- 시작 ----------

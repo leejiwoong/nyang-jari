@@ -1,0 +1,28 @@
+rules_version = '2';
+// 냥자리 - 친구 순위표 보안 규칙 (Firebase 프로젝트 nyang-jari)
+// 방 코드(6자리)를 아는 친구끼리만 읽을 수 있고, 내 기록 문서만 쓰고 지울 수 있어요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function validRoom(room) { return room.matches('^[A-Z0-9]{6}$'); }
+    function shortStr(v, n) { return v is string && v.size() > 0 && v.size() <= n; }
+    function intIn(v, n) { return v is int && v >= 0 && v <= n; }
+
+    match /nj_rooms/{room}/players/{uid} {
+      allow read: if signedIn() && validRoom(room);
+      allow create, update: if signedIn() && validRoom(room) && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'cat', 'stage', 'stars', 'streak', 'ta', 'dd', 'dt', 'ver', 'updated'])
+        && shortStr(request.resource.data.name, 12)
+        && shortStr(request.resource.data.cat, 20)
+        && intIn(request.resource.data.stage, 100000)
+        && intIn(request.resource.data.stars, 300000)
+        && intIn(request.resource.data.streak, 100000)
+        && intIn(request.resource.data.ta, 10000)
+        && request.resource.data.dd is string && request.resource.data.dd.size() <= 10
+        && intIn(request.resource.data.dt, 864000)
+        && request.resource.data.ver is string && request.resource.data.ver.size() <= 12
+        && request.resource.data.updated == request.time;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}
