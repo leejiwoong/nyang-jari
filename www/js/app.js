@@ -5,7 +5,7 @@ import { CATS, CAT_BY_ID, RARE_LABEL, catSVG } from './cats.js';
 import { Social } from './social.js';
 import { icon as I } from './icons.js';
 
-export const APP_VER = '0.5.2';
+export const APP_VER = '0.5.3';
 const PALETTE = [
   { n: '코랄' }, { n: '주황' }, { n: '노랑' }, { n: '연두' }, { n: '민트' },
   { n: '하늘' }, { n: '남색' }, { n: '보라' }, { n: '자주' },
@@ -298,7 +298,7 @@ function showRules() {
   let mini = `<div class="board mini" style="--n:${p.n};width:180px;min-width:0">`;
   for (let i = 0; i < p.n * p.n; i++) {
     const r = (i / p.n) | 0, c = i % p.n, g = p.reg[i];
-    mini += `<div class="cell r${o[g]}"><i class="cap"></i>${r > 0 && p.reg[i - p.n] !== g ? '<i class="wl t"></i>' : ''}${c > 0 && p.reg[i - 1] !== g ? '<i class="wl l"></i>' : ''}${p.sol[r] === c ? `<div class="cat" style="animation:none">${catSVG(CATS[0])}</div>` : ''}</div>`;
+    mini += `<div class="cell r${o[g]}"><i class="cap"></i>${p.sol[r] === c ? `<div class="cat" style="animation:none">${catSVG(CATS[0])}</div>` : ''}</div>`;
   }
   mini += '</div>';
   sheet(`<h3>이렇게 놀아요</h3>${mini}
@@ -456,8 +456,7 @@ function renderGame() {
   const N = G.N, ta = G.mode === 'ta';
   let cells = '';
   for (let i = 0; i < N * N; i++) {
-    const r = (i / N) | 0, c = i % N, g = G.p.reg[i];
-    cells += `<div class="cell r${G.cidx[i]}" data-i="${i}"><i class="cap"></i>${r > 0 && G.p.reg[i - N] !== g ? '<i class="wl t"></i>' : ''}${c > 0 && G.p.reg[i - 1] !== g ? '<i class="wl l"></i>' : ''}</div>`;
+    cells += `<div class="cell r${G.cidx[i]}" data-i="${i}"><i class="cap"></i></div>`;
   }
   screen('game', `
     <div class="g-top"><button class="ibtn" id="bPause" aria-label="${ta ? '그만하기' : '일시정지'}">${I(ta ? 'x' : 'pause')}</button><div class="g-title"><b>${esc(G.title)}</b><small>${esc(G.sub || '')}</small></div><button class="ibtn" id="bRule" aria-label="규칙">${I('circle-help')}</button></div>
