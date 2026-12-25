@@ -5,7 +5,7 @@ import { CATS, CAT_BY_ID, RARE_LABEL, catSVG } from './cats.js';
 import { Social } from './social.js';
 import { icon as I } from './icons.js';
 
-export const APP_VER = '0.5.3';
+export const APP_VER = '0.5.4';
 const PALETTE = [
   { n: '코랄' }, { n: '주황' }, { n: '노랑' }, { n: '연두' }, { n: '민트' },
   { n: '하늘' }, { n: '남색' }, { n: '보라' }, { n: '자주' },
@@ -131,6 +131,20 @@ const sfx = {
   x: () => keycap('x'),
   erase: () => keycap('erase'),
   cat: () => { keycap('place'); tone([660, 990], 0.14, 'triangle', 0.09, 0.03); tone([1320], 0.16, 'sine', 0.04, 0.11); },
+  // 행·열·구역 완성: 고양이 놓는 소리 위에 얹는 경쾌한 '딱!' 3음 (놓을수록 반음계로 올라감)
+  line: n => {
+    const semis = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+    const f = 880 * Math.pow(2, semis[Math.min(Math.max(n, 1), semis.length) - 1] / 12);
+    tone([f], 0.09, 'triangle', 0.05, 0.11);
+    tone([f * 1.5], 0.11, 'sine', 0.04, 0.19);
+    tone([f * 2], 0.17, 'sine', 0.032, 0.27);
+  },
+  // 미션 클리어 축하 팡파르
+  mission: () => {
+    [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => tone([f], 0.2, 'triangle', 0.085, i * 0.075));
+    [261.63, 329.63, 392, 523.25].forEach(f => tone([f], 0.7, 'sine', 0.032, 0.18));
+    [2093, 2637, 3136, 2637].forEach((f, i) => tone([f], 0.2, 'sine', 0.022, 0.66 + i * 0.085));
+  },
   bad: () => { keycap('x'); tone([220, 140], 0.28, 'square', 0.05); tone([180, 110], 0.3, 'sine', 0.08); },
   win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone([f], 0.22, 'triangle', 0.09, i * 0.09)),
   star: k => tone([784 * Math.pow(1.26, k)], 0.25, 'triangle', 0.09),
@@ -406,7 +420,7 @@ function startGame(cfg, restored) {
     cidx: p.reg.map(g => o[g]), regColor: [...Array(N).keys()].map(g => PALETTE[o[g]]),
     catOf: [...Array(N).keys()].map(g => owned[(g + off) % owned.length]),
     mark: new Array(N * N).fill(0), hearts: 3, mistakes: 0, hints: 0, freeHint: cfg.mode === 'ta' ? 0 : 1,
-    elapsed: 0, undo: [], done: false, hint: null,
+    elapsed: 0, undo: [], done: false, hint: null, lastPlace: null,
   };
   if (restored) Object.assign(G, restored);
   if (cfg.mode !== 'ta' && !restored) S.stats.played++;
@@ -547,6 +561,80 @@ function sweepBlocked(from, cells, N) {
   });
 }
 
+// 완성된 가로줄·세로줄·구역 셀 목록
+function unitCells(type, idx) {
+  const N = G.N, out = [];
+  if (type === 'row') for (let c = 0; c < N; c++) out.push(idx * N + c);
+  else if (type === 'col') for (let r = 0; r < N; r++) out.push(r * N + idx);
+  else for (let i = 0; i < N * N; i++) if (G.p.reg[i] === idx) out.push(i);
+  return out;
+}
+// 고양이를 놓아 가로줄·세로줄·구역이 완성되는 순간: 키캡 펀치 바운스 + 파동 링 + 완성된 줄·구역 하이라이트
+function impactUnits(i) {
+  const N = G.N, r = (i / N) | 0, c = i % N, g = G.p.reg[i];
+  const targets = new Map(); // cell → { line, reg }
+  const add = (cells, kind) => cells.forEach(x => {
+    const t = targets.get(x) || { line: false, reg: false };
+    t[kind] = true; targets.set(x, t);
+  });
+  add(unitCells('row', r), 'line');
+  add(unitCells('col', c), 'line');
+  add(unitCells('reg', g), 'reg');
+  targets.forEach((t, x) => {
+    const el = cellEl(x); if (!el) return;
+    const dr = Math.abs(((x / N) | 0) - r), dc = Math.abs((x % N) - c);
+    const dl = Math.round((Math.max(dr, dc) + Math.min(dr, dc) * 0.45) * 32);
+    el.style.setProperty('--ud', dl + 'ms');
+    el.classList.remove('uline', 'ureg'); void el.offsetWidth;
+    if (t.line) el.classList.add('uline');
+    if (t.reg) el.classList.add('ureg');
+    clearTimeout(el._uT); el._uT = setTimeout(() => el.classList.remove('uline', 'ureg'), 840 + dl);
+  });
+  const el = cellEl(i);
+  if (el) {
+    el.insertAdjacentHTML('beforeend', '<span class="ring clear-ring"></span>');
+    setTimeout(() => el.querySelectorAll('.clear-ring').forEach(x => x.remove()), 760);
+  }
+}
+// 미션 클리어: 고양이 칸 반짝임(파동 링 + 별가루)
+function winPop(el) {
+  if (!el) return;
+  el.insertAdjacentHTML('beforeend', '<span class="ring win-ring"></span>');
+  const cols = ['#FFE27A', '#FFC23D', '#fff', '#FF9A6B'];
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2 + Math.random() * 0.5, d = el.offsetWidth * (0.55 + Math.random() * 0.45);
+    const s = document.createElement('span'); s.className = 'spark winspark'; s.style.background = cols[k % cols.length];
+    s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+    s.style.animationDelay = Math.round(Math.random() * 70) + 'ms';
+    el.appendChild(s);
+  }
+  setTimeout(() => el.querySelectorAll('.win-ring,.winspark').forEach(x => x.remove()), 1150);
+}
+// 미션 클리어: 보드 중심에서 사방으로 퍼지는 별빛·꽃잎 파티클
+function starBurst(n = 30) {
+  const b = document.getElementById('board');
+  const rc = b ? b.getBoundingClientRect() : { left: innerWidth / 2 - 140, top: innerHeight / 2 - 140, width: 280, height: 280 };
+  const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+  const box = document.createElement('div'); box.className = 'party';
+  document.body.appendChild(box);
+  const cols = ['#FFC23D', '#FF7A59', '#FFD43B', '#F2668F', '#5B7CFA', '#2FB574', '#FFFFFF'];
+  for (let k = 0; k < n; k++) {
+    const s = document.createElement('span');
+    s.className = 'party-p ' + (k % 3 === 1 ? 'petal' : k % 3 === 2 ? 'dot' : 'star');
+    const a = (k / n) * Math.PI * 2 + Math.random() * 0.55;
+    const dist = rc.width * (0.42 + Math.random() * 0.62);
+    s.style.left = cx + 'px'; s.style.top = cy + 'px';
+    s.style.background = cols[k % cols.length];
+    s.style.setProperty('--tx', Math.round(Math.cos(a) * dist) + 'px');
+    s.style.setProperty('--ty', Math.round(Math.sin(a) * dist) + 'px');
+    s.style.setProperty('--rot', Math.round(Math.random() * 560 - 280) + 'deg');
+    s.style.setProperty('--dur', (0.85 + Math.random() * 0.5).toFixed(2) + 's');
+    s.style.setProperty('--delay', (Math.random() * 0.12).toFixed(2) + 's');
+    box.appendChild(s);
+  }
+  setTimeout(() => box.remove(), 1900);
+}
+
 // 입력
 let drag = null, lastTap = { i: -1, t: 0 };
 function setCross(i) {
@@ -644,22 +732,15 @@ function tryPlace(i) {
     const blocked = [];
     if (S.set.autoX) for (let x = 0; x < N * N; x++) if (G.mark[x] === 0 && attacks(N, G.p.reg, i, x)) { setMark(x, 2, ch); blocked.push(x); }
     G.undo.push(ch);
+    G.lastPlace = i;
     sfx.cat(); vib(14); burst(i);
-    // 막히는 칸으로 물결을 퍼뜨리고, 채운 구역은 살짝 들썩여 완료를 알림
+    // 막히는 칸으로 물결을 퍼뜨리고, 완성된 가로줄·세로줄·구역은 펀치 바운스·파동 링·하이라이트로 '딱!' 하고 알림
     if (blocked.length) sweepBlocked(i, blocked, N);
-    if (S.set.autoX) {
-      const g = G.p.reg[i];
-      blocked.forEach(x => {
-        if (G.p.reg[x] !== g) return;
-        const e2 = cellEl(x); if (!e2) return;
-        e2.classList.remove('regdone'); void e2.offsetWidth; e2.classList.add('regdone');
-        clearTimeout(e2._rdT); e2._rdT = setTimeout(() => e2.classList.remove('regdone'), 780);
-      });
-    }
+    impactUnits(i);
     refreshDone(); updateTools();
     let cats = 0; for (let x = 0; x < N * N; x++) if (G.mark[x] === 4) cats++;
     if (COACH && COACH.step === 0) startCoach(1);
-    if (cats === N) win(); else persistGame();
+    if (cats === N) win(); else { sfx.line(cats); persistGame(); }
   } else {
     G.mistakes++; S.stats.mist++;
     const ch = []; setMark(i, 3, ch);
@@ -816,12 +897,21 @@ function win() {
   const N = G.N;
   const catCells = [];
   for (let r = 0; r < N; r++) catCells.push(cellEl(r * N + G.p.sol[r]));
-  catCells.forEach((el, k) => setTimeout(() => el && el.classList.add('win'), k * 80));
-  sfx.win(); vib([20, 40, 20, 40, 30]);
+  // 마지막에 놓은 칸에서 물결치듯 고양이들이 차례로 통통 튀는 클리어 웨이브
+  const origin = G.lastPlace != null ? G.lastPlace : Math.floor((N * N - 1) / 2);
+  const or = (origin / N) | 0, oc = origin % N;
+  const wave = catCells.map((el, r) => ({ el, d: Math.abs(r - or) + Math.abs(G.p.sol[r] - oc) })).sort((a, b) => a.d - b.d).map(o => o.el);
+  const step = G.mode === 'ta' ? 42 : 62;
+  const board = document.getElementById('board');
+  board?.classList.add('clearing');
+  setTimeout(() => board?.classList.remove('clearing'), 1500);
+  wave.forEach((el, k) => setTimeout(() => { if (!el) return; el.classList.add('win'); winPop(el); }, 40 + k * step));
+  sfx.mission(); vib([20, 40, 20, 40, 30]);
+  const waveEnd = 40 + wave.length * step;
   if (G.mode === 'ta') {
     TA.solved++; addCoins(3);
     const ts = document.getElementById('taSolved'); if (ts) ts.textContent = TA.solved;
-    setTimeout(() => { if (TA && TA.left > 0) { const keep = TA; nextTA(); TA = keep; } }, 700);
+    setTimeout(() => { if (TA && TA.left > 0) { const keep = TA; nextTA(); TA = keep; } }, 760);
     return;
   }
   const stars = G.mistakes === 0 && G.hints === 0 ? 3 : G.mistakes + G.hints <= 2 ? 2 : 1;
@@ -856,8 +946,10 @@ function win() {
   S.coins += reward; save();
   syncFriends();
   const fav = CAT_BY_ID[S.fav] || CATS[0];
+  // 고양이 웨이브가 퍼진 뒤 꽃가루·별빛이 터지고, 그 흐름이 끝나면 클리어 카드가 떠오름
+  setTimeout(() => { confetti(56); starBurst(30); }, Math.max(260, waveEnd - 140));
   setTimeout(() => {
-    confetti();
+    confetti(22);
     const nextBtn = G.mode === 'stage' && G.id < LEVELS.length - 1 ? `<button class="btn primary lg" id="mNext">다음 스테이지 ${I('chevron-right')}</button>` : G.mode === 'free' ? `<button class="btn primary lg" id="mAgain">${I('dices')} 한 판 더</button>` : '';
     sheet(`<div class="res-cat">${catSVG(fav)}</div><h3>${stars === 3 ? '완벽해요!' : '클리어!'}</h3>
       <div class="stars">${[1, 2, 3].map(k => `<span class="s ${k <= stars ? 'on' : ''}" style="animation-delay:${0.25 + k * 0.22}s">${I('star')}</span>`).join('')}</div>
@@ -877,7 +969,7 @@ function win() {
         bg.querySelector('#mHome').onclick = () => renderHome();
       },
     });
-  }, 950);
+  }, Math.max(1150, waveEnd + 520));
 }
 function gameOver() {
   document.querySelectorAll('.toast').forEach(t => t.remove());
