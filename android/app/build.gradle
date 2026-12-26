@@ -1,8 +1,8 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.leejiwoong.nyangjari"
-    compileSdk rootProject.ext.compileSdkVersion
+    namespace = "com.leejiwoong.nyangjari"
+    compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.leejiwoong.nyangjari"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -13,7 +13,7 @@ android {
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
     signingConfigs {
@@ -24,12 +24,24 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // 플레이스토어용 업로드 키 서명: 워크플로가 환경 변수로 줄 때만 써요 (키·비밀번호는 저장소에 두지 않아요)
+        release {
+            if (System.getenv('NJ_KEYSTORE_FILE')) {
+                storeFile file(System.getenv('NJ_KEYSTORE_FILE'))
+                storePassword System.getenv('NJ_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('NJ_KEY_ALIAS')
+                keyPassword System.getenv('NJ_KEY_PASSWORD')
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
+            if (System.getenv('NJ_KEYSTORE_FILE')) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

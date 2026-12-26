@@ -1,0 +1,152 @@
+name: 스토어 빌드 (AAB)
+
+# store-api36 브랜치(Capacitor 8, targetSdk 36)에서 Play 스토어용 AAB를 만들어요.
+# - 업로드 키가 Secrets에 있으면: 서명한 AAB를 이 실행의 Artifacts에 붙여요.
+# - 없으면: 버리는 임시 키로 만들기만 연습하고 지워요. (store/SIGNING.md)
+on:
+  push:
+    branches: [store-api36]
+    paths:
+      - 'www/**'
+      - 'android/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/store-build.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: store-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      HAS_KS: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 퍼즐 엔진 검사 (정답 하나뿐·논리로 풀림·스테이지 200개)
+        run: |
+          node test/engine-test.mjs 60
+          node test/levels-test.mjs
+
+      - name: 게임 파일을 안드로이드 프로젝트로 복사
+        run: npx cap sync android
+
+      - name: 시험용 APK 빌드 (실기기 확인용, targetSdk 36)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: 권한·SDK 점검
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
+          if [ -z "$AAPT" ]; then echo "::error::aapt2를 찾지 못했어요"; exit 1; fi
+          "$AAPT" dump permissions "$APK" > perms.txt
+          grep -o "name='[^']*'" perms.txt | sed "s/name='//;s/'//" | sort -u > perm-names.txt
+          "$AAPT" dump badging "$APK" > badging.txt
+          TARGET=$(grep -o "targetSdkVersion:'[0-9]*'" badging.txt | grep -o '[0-9]*')
+          MINSDK=$(grep -o "sdkVersion:'[0-9]*'" badging.txt | head -1 | grep -o '[0-9]*')
+          {
+            echo "### 앱 권한·SDK (${{ github.ref_name }})"
+            echo ""
+            echo "- targetSdk $TARGET, minSdk $MINSDK, versionCode ${{ github.run_number }}, versionName $(node -p "require('./package.json').version")"
+            sed 's/^/- `/;s/$/`/' perm-names.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat perm-names.txt
+          if [ "$TARGET" -lt 36 ]; then echo "::error::targetSdk가 $TARGET 이에요. Play는 36 이상을 요구해요"; exit 1; fi
+          BAD=$(grep -E 'AD_ID|ACCESS_ADSERVICES|ACCESS_(FINE|COARSE|BACKGROUND)_LOCATION|READ_CONTACTS|GET_ACCOUNTS|READ_PHONE_STATE|READ_PHONE_NUMBERS|RECORD_AUDIO|CAMERA$|BILLING|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|POST_NOTIFICATIONS' perm-names.txt || true)
+          if [ -n "$BAD" ]; then echo "::error::들어가면 안 되는 권한이 있어요: $(echo $BAD)"; exit 1; fi
+          echo "INTERNET·VIBRATE 말고 위험 권한 없음"
+
+      - name: 시험용 APK 붙이기
+        uses: actions/upload-artifact@v4
+        with:
+          name: nyang-jari-api36-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      - name: 스토어용 AAB 빌드 (업로드 키가 Secrets에 있을 때만)
+        if: env.HAS_KS == 'true'
+        working-directory: android
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          NJ_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          NJ_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          NJ_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/upload.keystore"
+          echo "$KS_B64" | base64 -d > "$KS"
+          if ! keytool -list -keystore "$KS" -storepass "$NJ_KEYSTORE_PASSWORD" -alias "$NJ_KEY_ALIAS" >/dev/null 2>&1; then
+            rm -f "$KS"
+            echo "::error::업로드 키를 열 수 없어요. Secrets 4개(ANDROID_KEYSTORE_B64·ANDROID_KEYSTORE_PASSWORD·ANDROID_KEY_ALIAS·ANDROID_KEY_PASSWORD)를 다시 확인해 주세요"; exit 1
+          fi
+          NJ_KEYSTORE_FILE="$KS" ./gradlew bundleRelease --no-daemon --stacktrace
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          jarsigner -verify "$AAB" > "$RUNNER_TEMP/verify.txt" 2>&1 || true
+          if ! grep -q "jar verified" "$RUNNER_TEMP/verify.txt"; then rm -f "$KS"; echo "::error::AAB 서명 확인에 실패했어요"; exit 1; fi
+          FP=$(keytool -list -v -keystore "$KS" -storepass "$NJ_KEYSTORE_PASSWORD" -alias "$NJ_KEY_ALIAS" 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//')
+          rm -f "$KS"
+          V=$(node -p "require('../package.json').version")
+          OUT="nyang-jari-v$V-build.${{ github.run_number }}.aab"
+          mkdir -p ../aab-out && cp "$AAB" "../aab-out/$OUT"
+          {
+            echo "### 서명된 AAB (Play Console에 올릴 파일)"
+            echo ""
+            echo "- 파일: \`$OUT\` ($(stat -c %s "$AAB") 바이트), 이 실행의 Artifacts에서 받아요"
+            echo "- 업로드 키 지문(SHA-256): \`$FP\`"
+            echo "- 서명 확인: jar verified"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 서명된 AAB 붙이기
+        if: env.HAS_KS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nyang-jari-aab
+          path: aab-out/*.aab
+          retention-days: 14
+
+      - name: AAB 만들기 연습 (업로드 키가 아직 없을 때, 버리는 임시 키로 만들어만 보고 올리지 않아요)
+        if: env.HAS_KS != 'true'
+        working-directory: android
+        run: |
+          PW=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)
+          KS="$RUNNER_TEMP/dry-run.keystore"
+          keytool -genkeypair -keystore "$KS" -storepass "$PW" -keypass "$PW" -alias dryrun -keyalg RSA -keysize 2048 -validity 2 -dname "CN=dry-run" >/dev/null 2>&1
+          NJ_KEYSTORE_FILE="$KS" NJ_KEYSTORE_PASSWORD="$PW" NJ_KEY_ALIAS=dryrun NJ_KEY_PASSWORD="$PW" ./gradlew bundleRelease --no-daemon --stacktrace
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          jarsigner -verify "$AAB" > "$RUNNER_TEMP/verify.txt" 2>&1 || true
+          grep -q "jar verified" "$RUNNER_TEMP/verify.txt" || { echo "::error::AAB 만들기 연습: 서명 확인 실패"; exit 1; }
+          SIZE=$(stat -c %s "$AAB")
+          # 임시 키로 서명한 AAB는 Play에 올릴 수 없어요. 섞여 올라가지 않게 바로 지워요.
+          rm -f "$AAB" "$KS"
+          {
+            echo "### AAB 만들기 연습 (임시 키)"
+            echo ""
+            echo "- bundleRelease 성공, 서명 확인: jar verified, 크기 $SIZE 바이트"
+            echo "- 이 AAB는 지웠어요. 업로드 키를 Secrets에 넣으면 다음 빌드부터 진짜 AAB가 Artifacts에 붙어요 (store/SIGNING.md)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "AAB 연습 성공: $SIZE 바이트"
