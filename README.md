@@ -33,6 +33,7 @@ Meowdoku: Brain Puzzle Games(Oakever Games, 1,000만+ 다운로드)의 **공개 
 - `www/js/levels.js` 스테이지 200개 (`npm run levels`로 다시 만듦)
 - `www/js/app.js` 화면·게임 진행, `www/js/cats.js` 고양이 24마리(SVG 코드 그림)
 - `android/` Capacitor 6 안드로이드 프로젝트. main에 올리면 GitHub Actions가 APK를 만들어 Releases에 올림
-- 검사: `node test/engine-test.mjs 60`, `node test/levels-test.mjs`
+- 검사: `node test/engine-test.mjs 60`, `node test/levels-test.mjs`, 브라우저 첫 실행 점검 `node test/smoke.mjs`(설치된 Chrome 사용)
+- 스토어 출시 준비: `store/SUBMIT.md`(점검표), `store/LISTING.md`, `store/SIGNING.md`, `store/IAP.md`, `store/GUARDIAN.md`, 개인정보 처리방침 `PRIVACY.md`
 
 힌트 단계: ① 한 칸만 남은 줄·구역 ② 남은 칸을 모두 막는 칸 ③ 구역이 한 줄에 갇힘/줄이 한 구역에 갇힘 ④ 2개 구역·줄 묶어 보기 ⑤ 3개 이상 묶어 보기 ⑥ 놓아 보면 막히는 칸.

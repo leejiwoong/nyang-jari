@@ -1,0 +1,39 @@
+name: 브라우저 점검
+
+# 새 사용자 첫 실행 → 처음 배우기 → 스테이지 1 클리어 → 저장 유지를 실제 브라우저(Chrome)로 확인해요.
+on:
+  push:
+    branches: [main, store-api36]
+    paths:
+      - 'www/**'
+      - 'test/**'
+      - 'package.json'
+      - '.github/workflows/smoke.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 퍼즐 엔진 검사
+        run: node test/engine-test.mjs 30 && node test/levels-test.mjs
+      - name: 브라우저 첫 실행 점검 (360x640, 390x844)
+        run: node test/smoke.mjs
+      - name: 실패하면 화면 남기기
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-out
+          path: test/out
+          retention-days: 7

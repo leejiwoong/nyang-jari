@@ -5,7 +5,8 @@ import { CATS, CAT_BY_ID, RARE_LABEL, catSVG } from './cats.js';
 import { Social } from './social.js';
 import { icon as I } from './icons.js';
 
-export const APP_VER = '0.5.4';
+export const APP_VER = '0.6.0';
+const PRIVACY_URL = 'https://leejiwoong.github.io/nyang-jari/privacy.html';
 const PALETTE = [
   { n: '코랄' }, { n: '주황' }, { n: '노랑' }, { n: '연두' }, { n: '민트' },
   { n: '하늘' }, { n: '남색' }, { n: '보라' }, { n: '자주' },
@@ -298,8 +299,8 @@ function renderHome() {
   on('bAvatar', renderDex); on('bSet', renderSettings);
   on('bHero', () => { if (S.cur && S.cur.mode === 'stage') resumeGame(); else startStage(allDone ? 0 : next); });
   on('bResume', resumeGame);
-  on('bDaily', () => { if (S.daily[today()]) { toast('오늘 퍼즐은 끝! 내일 또 만나요', 'calendar-days'); } else startDaily(); });
-  on('bTA', startTA); on('bFree', renderFree); on('bDex', renderDex);
+  on('bDaily', () => { if (S.daily[today()]) { toast('오늘 퍼즐은 끝! 내일 또 만나요', 'calendar-days'); } else firstRules(startDaily); });
+  on('bTA', () => firstRules(startTA)); on('bFree', renderFree); on('bDex', renderDex);
   if (dd) {
     const cd = () => { const n = new Date(); const t = (new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 1000; const el = document.getElementById('cd'); if (!el) return; el.textContent = `${String(Math.floor(t / 3600)).padStart(2, '0')}:${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`; if (t < 1.2) setTimeout(renderHome, 1500); };
     cd(); TICK = setInterval(cd, 1000);
@@ -307,7 +308,7 @@ function renderHome() {
 }
 
 // ---------- 규칙 ----------
-function showRules() {
+function showRules(after, first) {
   const p = decode(LEVELS[0]); const o = colorOrder(hashStr('stage0'));
   let mini = `<div class="board mini" style="--n:${p.n};width:180px;min-width:0">`;
   for (let i = 0; i < p.n * p.n; i++) {
@@ -325,7 +326,17 @@ function showRules() {
       <div>${I('hand')} 한 번 톡: ✕ 표시</div><div>${I('paw-print')} 두 번 톡·꾹: 고양이</div>
       <div>${I('pencil')} 쭉 끌기: 여러 칸 ✕</div><div>${I('heart')} 틀리면 하트 -1</div>
     </div>
-    <div class="btns"><button class="btn primary lg" id="mOk">알겠어요!</button></div>`, { onMount: bg => bg.querySelector('#mOk').onclick = () => closeSheet() });
+    <div class="btns">${first ? `<button class="btn primary lg" id="mTut">${I('hand')} 스테이지 1에서 차근차근 배우기</button><button class="btn" id="mOk">알겠어요, 바로 할게요</button>` : '<button class="btn primary lg" id="mOk">알겠어요!</button>'}</div>`, {
+    onMount: bg => {
+      bg.querySelector('#mOk').onclick = () => { if (after) { closeSheet(true); after(); } else closeSheet(); };
+      const t = bg.querySelector('#mTut'); if (t) t.onclick = () => { closeSheet(true); startStage(0); };
+    },
+  });
+}
+// 처음 온 사람이 스테이지 1(처음 배우기)을 거치지 않고 다른 놀이로 가면 규칙부터 한 번 보여 줘요
+function firstRules(then) {
+  if (S.tut || S.rules || Object.keys(S.stage.stars).length) { then(); return; }
+  S.rules = 1; save(); showRules(then, true);
 }
 
 // ---------- 스테이지 ----------
@@ -379,7 +390,7 @@ function renderFree() {
   html += '</div>';
   screen('free', html);
   on('bBack', renderHome);
-  $app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sfx.tap(); startFree(b.dataset.k); });
+  $app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { sfx.tap(); firstRules(() => startFree(b.dataset.k)); });
 }
 function startFree(k) {
   const t = TIERS[k];
@@ -1090,7 +1101,9 @@ function renderSettings() {
     <div class="list">${row('sound', 'volume-2', 'c-bg2', '소리', '효과음 · 키캡 타건음')}${row('vib', 'vibrate', 'c-bg5', '진동', '놓을 때·틀릴 때 짧게 떨려요')}</div>
     <div class="sec">도움</div>
     <div class="list">${link('bRules', 'circle-help', 'c-bg4', '규칙 보기')}${link('bTut', 'hand', 'c-bg3', '처음 배우기 다시 하기', '스테이지 1에서 하나씩 알려 줘요')}${link('bNick', 'pencil', 'c-bg2', '내 이름', esc(S.nick || '아직 없음'))}</div>
-    <div class="list">${link('bReset', 'trash-2', 'c-bg7', '기록 모두 지우기', '스테이지·도감·츄르·기록이 사라져요', 'danger')}</div>
+    <div class="sec">정보</div>
+    <div class="list">${link('bPriv', 'lock', 'c-bg5', '개인정보 처리방침', '무엇을 저장하고 어떻게 지우는지')}</div>
+    <div class="list">${link('bReset', 'trash-2', 'c-bg7', '기록 모두 지우기', '스테이지·도감·츄르·기록과 순위표의 내 기록이 사라져요', 'danger')}</div>
     <div class="muted" style="text-align:center;font-size:12px;margin-top:8px">냥자리 v${APP_VER} · 광고 없음 · 기록은 이 기기에만 저장돼요</div>`);
   on('bBack', renderHome);
   $app.querySelectorAll('.sw').forEach(b => b.onclick = () => { const k = b.dataset.k; S.set[k] = !S.set[k]; save(); b.classList.toggle('on', S.set[k]); sfx.tap(); vib(6); });
@@ -1098,9 +1111,21 @@ function renderSettings() {
   on('bRules', showRules);
   on('bTut', () => { S.tut = false; save(); startStage(0); });
   on('bNick', () => askNick(renderSettings));
-  on('bReset', () => sheet(`<h3>정말 지울까요?</h3><p class="lead">스테이지·도감·츄르·기록이 모두 사라지고 되돌릴 수 없어요.</p><div class="btns row"><button class="btn" id="mN">취소</button><button class="btn primary" id="mY" style="background:var(--bad);box-shadow:0 4px 0 #B83A3A">모두 지우기</button></div>`, {
-    onMount: bg => { bg.querySelector('#mY').onclick = () => { localStorage.removeItem(SAVE_KEY); S = defaults(); save(); applyTheme(); renderHome(); }; bg.querySelector('#mN').onclick = () => closeSheet(); },
+  on('bPriv', showPrivacy);
+  on('bReset', () => sheet(`<h3>정말 지울까요?</h3><p class="lead">스테이지·도감·츄르·기록이 모두 사라지고 되돌릴 수 없어요. 친구 순위표에 올린 내 기록도 지워져요.</p><div class="btns row"><button class="btn" id="mN">취소</button><button class="btn primary" id="mY" style="background:var(--bad);box-shadow:0 4px 0 #B83A3A">모두 지우기</button></div>`, {
+    onMount: bg => { bg.querySelector('#mY').onclick = () => { if (Social.room) Social.leave().catch(() => { }); localStorage.removeItem(SAVE_KEY); S = defaults(); save(); applyTheme(); renderHome(); }; bg.querySelector('#mN').onclick = () => closeSheet(); },
   }));
+}
+
+function showPrivacy() {
+  sheet(`<h3>개인정보 처리방침</h3>
+    <div class="rules">
+      <div class="rule"><span class="n">1</span><span>놀이 기록은 <b>이 기기에만</b> 저장돼요. 회원가입·광고·위치 수집이 없어요.</span></div>
+      <div class="rule"><span class="n">2</span><span>친구 순위표를 쓸 때만 <b>내가 적은 이름·대표 고양이·기록 숫자</b>와 익명 아이디가 서버(Firebase)에 올라가요. 방 코드를 아는 친구만 봐요.</span></div>
+      <div class="rule"><span class="n">3</span><span><b>방 나가기</b>나 <b>기록 모두 지우기</b>를 누르면 서버의 내 기록이 지워져요.</span></div>
+    </div>
+    <p class="lead" style="margin:10px 0 0">이름에는 실명·전화번호를 적지 마세요.</p>
+    <div class="btns"><a class="btn" style="text-decoration:none" href="${PRIVACY_URL}" target="_blank" rel="noopener" id="mFull">${I('info', 'sm')} 전체 내용 보기</a><button class="btn primary lg" id="mOk">확인</button></div>`, { onMount: bg => bg.querySelector('#mOk').onclick = () => closeSheet() });
 }
 
 // ---------- 친구 순위표 ----------
@@ -1119,7 +1144,7 @@ function syncFriends() { if (Social.room && S.nick) Social.sync(myRecord()).catc
 const cleanNick = v => String(v || '').replace(/[<>&"'`\\/]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8);
 let FR_TAB = 'daily';
 function askNick(after) {
-  sheet(`<h3>내 이름</h3><p class="lead">친구 순위표에 이 이름과 대표 고양이가 보여요. (최대 8글자)</p>
+  sheet(`<h3>내 이름</h3><p class="lead">친구 순위표에 이 이름과 대표 고양이가 보여요. (최대 8글자)<br>실명·전화번호 말고 별명을 적어 주세요.</p>
     <input id="nickIn" maxlength="8" value="${esc(S.nick)}" placeholder="예: 지웅" class="txt-in" enterkeyhint="done">
     <div class="btns"><button class="btn primary lg" id="mOk">좋아요</button></div>`, {
     onMount: bg => {
@@ -1224,5 +1249,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Ca
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update && r.update()).catch(() => { });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl) return; if (G && !G.done) PENDING_RELOAD = true; else location.reload(); });
 }
-window.__nj = { get S() { return S; }, get G() { return G; }, get TA() { return TA; }, startStage, startDaily, startFree, tryPlace, computeHint, renderHome, renderStages, renderDex, renderFriends, renderStats, renderSettings, startTA, showRules, gacha };
+window.__nj = { ver: APP_VER, get S() { return S; }, get G() { return G; }, get TA() { return TA; }, startStage, startDaily, startFree, tryPlace, computeHint, renderHome, renderStages, renderDex, renderFriends, renderStats, renderSettings, startTA, showRules, gacha };
 renderHome();
