@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { pngInfo, toRgbPng } from './png.mjs';
 
 const TOP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = path.join(TOP, 'www'), OUT = path.join(TOP, 'store'), SH = path.join(OUT, 'screenshots');
@@ -64,3 +65,6 @@ try {
   console.log('  feature-1024x500.png');
   await ctx2.close();
 } finally { await browser.close(); server.close(); }
+// Play 규격: 스크린샷·대표 이미지는 알파 없는 24비트 PNG. 알파 채널이 붙어 나오면 떼어서 다시 써요.
+for (const f of [...fs.readdirSync(SH).filter(n => n.endsWith('.png')).map(n => path.join(SH, n)), path.join(OUT, 'feature-1024x500.png')]) { const b = fs.readFileSync(f); if (pngInfo(b).hasAlphaChannel) { fs.writeFileSync(f, toRgbPng(b)); console.log('  알파 뗌: ' + path.basename(f)); } }
+

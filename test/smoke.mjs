@@ -50,11 +50,11 @@ try {
     await page.click('.sheet-bg #mTut');
 
     // 3. 처음 배우기 4단계
-    await page.waitForSelector('.coachbox', { timeout: 4000 });
+    await page.waitForSelector('.coachbox', { timeout: 4000 }); await sleep(450); // 상자가 아래에서 올라오는 움직임(0.3초)이 끝난 뒤에 재요
     ok(`${tag} 처음 배우기 1/4`, (await page.textContent('.c-step')).includes('1/4'));
     ok(`${tag} 건너뛰기 버튼이 화면 안`, await inView('#cSkip'));
     const overlap = await page.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(), c = document.querySelector('.coachbox').getBoundingClientRect(), t = document.querySelector('.cell.coach').getBoundingClientRect(); return { targetHidden: t.bottom > c.top, boardCover: Math.max(0, b.bottom - c.top) / b.height }; });
-    ok(`${tag} 안내 상자가 눌러야 할 칸을 가리지 않음`, !overlap.targetHidden && overlap.boardCover < 0.25, JSON.stringify(overlap));
+    ok(`${tag} 안내 상자가 판과 눌러야 할 칸을 가리지 않음`, !overlap.targetHidden && overlap.boardCover === 0, JSON.stringify(overlap)); // v0.6.1부터 판을 조금도 가리지 않음
     await page.locator('.cell.coach').dblclick();
     await page.waitForFunction(() => document.querySelector('.c-step')?.innerText.includes('2/4'), null, { timeout: 4000 }).catch(() => { });
     ok(`${tag} 두 번 톡 → 2/4`, (await page.textContent('.c-step').catch(() => '')).includes('2/4'));

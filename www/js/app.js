@@ -5,7 +5,7 @@ import { CATS, CAT_BY_ID, RARE_LABEL, catSVG } from './cats.js';
 import { Social } from './social.js';
 import { icon as I } from './icons.js';
 
-export const APP_VER = '0.6.0';
+export const APP_VER = '0.6.1';
 const PRIVACY_URL = 'https://leejiwoong.github.io/nyang-jari/privacy.html';
 const PALETTE = [
   { n: '코랄' }, { n: '주황' }, { n: '노랑' }, { n: '연두' }, { n: '민트' },
@@ -166,7 +166,10 @@ let toastT = null;
 function toast(msg, ic) {
   document.querySelectorAll('.toast').forEach(t => t.remove());
   const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = (ic ? I(ic, 'sm') : '') + `<span>${esc(msg)}</span>`;
-  document.body.appendChild(t);
+  // 게임 화면에서는 아래 버튼 줄 바로 위에 띄워 판을 가리지 않게 해요
+  const host = document.querySelector('.game-scr #gBottom');
+  if (host) t.classList.add('in-game');
+  (host || document.body).appendChild(t);
   clearTimeout(toastT); toastT = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 260); }, 2000);
 }
 function sheet(html, { center = false, onMount, dismiss = true } = {}) {
@@ -504,6 +507,7 @@ function renderGame() {
       <div class="g-help" id="gHelp">${helpText()}</div>
     </div>`, { cls: 'game-scr' });
   for (let i = 0; i < N * N; i++) paintCell(i);
+  const lateToast = document.querySelector('body > .toast'); if (lateToast) { lateToast.classList.add('in-game'); document.getElementById('gBottom').appendChild(lateToast); }
   refreshDone(); updateTimer(); updateTools();
   on('bPause', () => ta ? confirmQuitTA() : pauseMenu());
   on('bRule', showRules);
@@ -873,6 +877,7 @@ function askHint() {
 }
 function showHint() {
   const s = G.hint; const [t, body] = hintText(s);
+  document.querySelectorAll('.toast').forEach(e => e.remove());
   clearHighlights();
   const add = (cells, cls) => (cells || []).forEach(i => { const el = cellEl(i); el && el.classList.add(cls); });
   if (s.unit && s.unit.cells) add(s.unit.cells, 'hl-unit');
