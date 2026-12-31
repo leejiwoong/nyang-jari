@@ -36,5 +36,6 @@ Meowdoku: Brain Puzzle Games(Oakever Games, 1,000만+ 다운로드)의 **공개 
 - 검사: `node test/engine-test.mjs 60`, `node test/levels-test.mjs`, 브라우저 점검 3가지(설치된 Chrome 사용): 첫 실행 `node test/smoke.mjs`, 판 가림 `node test/layout.mjs`(화면 6가지 × 판 5×5~9×9에서 힌트 상자·토스트·버튼이 판을 안 가리는지), 화면 `node test/screens.mjs`(밝게·어둡게 모든 화면의 넘침·잘림·44px 미만 버튼·글자 대비)
 - 스토어 자료 규격 점검: `node tools/store-check.mjs`(그림 크기·형식·알파·용량, 등록 문구 글자 수. 결과는 `store/CHECK.md`)
 - 스토어 출시 준비: `store/SUBMIT.md`(점검표), `store/LISTING.md`, `store/SIGNING.md`, `store/IAP.md`, `store/GUARDIAN.md`, 개인정보 처리방침 `PRIVACY.md`
+- 2027-01-01 추가: `store/OWNER-STEPS.md`(이지웅이 누를 순서), `store/CONSOLE.md`(Play Console에 붙여 넣을 값), `store/BLANKS.md`(이메일·운영자 이름 빈칸 목록, `tools/fill-blanks.mjs`), `store/testers/`(비공개 테스트 12명·14일 준비물, `tools/testers.mjs`), `store/CONTRAST.md`(버튼 색 대비 점검)
 
 힌트 단계: ① 한 칸만 남은 줄·구역 ② 남은 칸을 모두 막는 칸 ③ 구역이 한 줄에 갇힘/줄이 한 구역에 갇힘 ④ 2개 구역·줄 묶어 보기 ⑤ 3개 이상 묶어 보기 ⑥ 놓아 보면 막히는 칸.

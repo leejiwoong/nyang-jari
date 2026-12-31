@@ -2,3 +2,5 @@ node_modules/
 *.apk
 .DS_Store
 test/out/
+store/testers/tracker.csv
+store/testers/emails-for-console.csv
