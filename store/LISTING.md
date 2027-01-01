@@ -6,12 +6,13 @@
 ## 1. 기본 정보
 
 - 앱 이름(30자 이내): `냥자리 - 고양이 자리 찾기 퍼즐`
-- 패키지: `com.leejiwoong.nyangjari` (지금 값을 그대로 둠. 한 번 올리면 바꿀 수 없어서 마지막 확인은 이지웅. 채집왕은 `com.smartbear.*`. 적힌 자리는 `store/SUBMIT.md` 3절)
+- 패키지: `com.leejiwoong.nyangjari` (지금 값을 그대로 둠. Console에서 앱을 만들 때 굳고 그 뒤에는 바꿀 수 없어서 마지막 확인은 이지웅. 2027-01-01에 '사용 가능한 패키지 이름'으로 확인됨. 채집왕은 `com.smartbear.*`. 적힌 자리는 `store/SUBMIT.md` 3절)
 - 카테고리: 게임 > 퍼즐
 - 태그 후보: 논리, 퍼즐, 두뇌, 오프라인
 - 가격: 무료, 광고 없음, 인앱 구매 없음 (2027-01-01 확정)
 - 출시 국가: 대한민국 먼저 (2027-01-01 확정)
 - 개인정보 처리방침 URL: https://leejiwoong.github.io/nyang-jari/privacy.html
+- 공개 연락 이메일: ljw1235@gmail.com / 운영자(개발자) 이름: smartbear (2027-01-01 확정)
 
 ## 2. 짧은 설명 (80자 이내)
 
