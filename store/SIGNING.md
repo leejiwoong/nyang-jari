@@ -17,7 +17,15 @@
 
 키와 비밀번호는 저장소·문서·채팅에 넣지 않습니다. 채집왕에 쓴 업로드 키를 같이 써도 되고 새로 만들어도 됩니다.
 
-**추천: 세 게임 공통 도구 `C:\Users\misop\play-release\setup-upload-keys.ps1`을 이지웅이 실행합니다.** 업로드 키를 만들고 아래 Secrets 네 개를 넣는 일을 한 번에 합니다. 아래 명령은 도구 없이 손으로 할 때의 방법입니다.
+**추천: 세 게임 공통 도구 `C:\Users\misop\play-release\setup-upload-keys.cmd`를 이지웅이 두 번 눌러 실행합니다.** 한 번에 아래를 합니다.
+
+1. 업로드 키 세 개를 `C:\Users\misop\play-upload-keys`에 만듭니다(PKCS12, 별칭 `upload`, 비밀번호는 이지웅이 직접 한 번 입력).
+2. 게임마다 저장소에 Secrets 네 개를 넣습니다.
+3. 서명 빌드를 시작할지 묻습니다(`스토어 빌드 (AAB)`, 브랜치 `store-api36`).
+4. 끝나면 `nyang-jari-aab`를 `C:\Users\misop\play-release\aab\nyang-jari\`에 내려받습니다.
+5. 비밀이 아닌 요약을 `upload-keys-result.txt`에 적습니다.
+
+옵션: `-CheckOnly`(확인만), `-FetchOnly`(AAB만 다시 받기), `-Games nyang-jari`(이 게임만). 2027-01-01 기준 이 저장소의 Secrets는 0/4입니다. 아래 명령은 도구 없이 손으로 할 때의 방법입니다.
 
 - 키 저장소 형식: JKS와 PKCS12 둘 다 됩니다. 워크플로는 Base64를 풀어 파일로 만들고 `keytool`(Java 21)과 Gradle이 형식을 알아서 읽습니다. 요즘 `keytool`은 확장자가 `.jks`여도 PKCS12로 만듭니다. PKCS12는 키 비밀번호가 저장소 비밀번호와 같으므로 `ANDROID_KEY_PASSWORD`에 같은 값을 넣습니다.
 - 별칭: `ANDROID_KEY_ALIAS`에 넣은 이름을 그대로 씁니다. 워크플로가 빌드 전에 그 별칭으로 키가 열리는지 먼저 확인하고, 안 열리면 멈춥니다.
@@ -54,4 +62,4 @@ keytool -genkeypair -v -keystore nyangjari-upload.jks -alias upload -keyalg RSA 
 
 ## 4. Play 앱 서명
 
-Play Console에 첫 AAB를 올릴 때 'Play 앱 서명'을 켭니다(기본값). 사용자에게 가는 최종 서명 키는 Google이 보관하고, 위 업로드 키는 올리는 사람 확인용입니다.
+'앱 만들기' 양식에서 `Play 앱 서명 서비스 약관`에 동의하고, 첫 AAB를 올릴 때 'Play 앱 서명'을 켠 채로 둡니다(기본값). 패키지 이름은 AAB를 올릴 때가 아니라 앱을 만들 때 굳습니다(`store/SUBMIT.md` 3절). 사용자에게 가는 최종 서명 키는 Google이 보관하고, 위 업로드 키는 올리는 사람 확인용입니다.
