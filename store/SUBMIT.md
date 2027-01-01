@@ -25,8 +25,9 @@
 | 공개 연락 이메일 | `ljw1235@gmail.com` (스토어 연락처, 개인정보 처리방침 문의처. 08:50 확정) |
 | 운영자 이름 | `smartbear` (Play Console 개발자 이름과 같음. 08:50 확정) |
 | 사업자등록 | 없음. 무료, 광고 없음, 인앱 구매 없음이라 필요 없음 |
+| 패키지 이름 | `com.smartbear.nyangjari` (2027-01-01 09:40 이지웅 확정. 영문 이름이 들어간 옛 후보에서 바꿈) |
 
-아직 이지웅이 정할 것: 패키지 이름 마지막 확인(3절), 코랄 버튼 색 A안을 v0.6.2에 넣을지(`store/CONTRAST.md`).
+아직 이지웅이 정할 것: 코랄 버튼 색 A안을 v0.6.2에 넣을지(`store/CONTRAST.md`).
 
 ## 1. 항목별 상태
 
@@ -43,7 +44,7 @@
 | 아이콘 512, 대표 이미지 1024×500, 폰 스크린샷 6장 | 준비됨 | 없음 | `store/`, 규격 점검 결과 `store/CHECK.md` (30개 모두 맞음) |
 | 태블릿 스크린샷(7인치·10인치) | 해당 없음 (첫 출시에 넣지 않음, 선택 항목) | 없음 | 없음 |
 | 스토어 빌드(targetSdk 36, AAB) 임시 키 연습 빌드 | 준비됨 | 없음 | `store-api36` 브랜치, 워크플로 `스토어 빌드 (AAB)` |
-| 업로드 키로 서명한 제출용 AAB | 준비 안 됨 (Secrets 0/4) | 업로드 키 만들기(이지웅만 가능), 패키지 이름 마지막 확인 | `store/SIGNING.md`, `store/OWNER-STEPS.md` 1~2번 |
+| 업로드 키로 서명한 제출용 AAB | 준비 안 됨 (Secrets 0/4) | 업로드 키 만들기(이지웅만 가능) | `store/SIGNING.md`, `store/OWNER-STEPS.md` 1번 |
 | 인앱결제 | 해당 없음 (첫 출시에 넣지 않음, 2027-01-01 확정) | 없음 | 나중에 넣을 때의 설계는 `store/IAP.md` |
 | 광고 | 해당 없음 (없음, 2027-01-01 확정) | 없음 | 광고 SDK·AD_ID 권한 없음(스토어 빌드가 권한을 검사) |
 | 보호자 게이트 | 해당 없음 (13세 이상이라 필요 없음, 2027-01-01 확정) | 없음 | 근거 `store/GUARDIAN.md` A |
@@ -67,31 +68,33 @@
 
 자세한 순서는 `store/OWNER-STEPS.md`에 있습니다. 줄여서 적으면 아래와 같습니다.
 
-끝난 것: 본인 확인(2026-12-31), 전화번호 인증(2027-01-01), 이메일·운영자 이름 확정(2027-01-01).
+끝난 것: 본인 확인(2026-12-31), 전화번호 인증(2027-01-01), 이메일·운영자 이름 확정(2027-01-01), 패키지 이름 확정(2027-01-01 09:40).
 
 1. `C:\Users\misop\play-release\setup-upload-keys.cmd` 두 번 누르기 (업로드 키 → Secrets 4개 → 서명 빌드 → AAB 내려받기까지 한 번에, `store/SIGNING.md`)
-2. 패키지 이름 마지막 확인
-3. Play Console에서 앱 만들기(이때 패키지 이름이 굳음) → 앱 콘텐츠 선언·스토어 등록정보 입력 (`store/CONSOLE.md`)
-4. 내부 테스트 → 비공개 테스트에 AAB 올리기, 테스터 12명 이상 14일 연속 유지 (2023-11-13 이후 만든 개인 개발자 계정 조건)
-5. 프로덕션 액세스 신청 → 정식 출시 제출
+2. Play Console에서 앱 만들기(패키지 이름 `com.smartbear.nyangjari`, 이때 굳음) → 앱 콘텐츠 선언·스토어 등록정보 입력 (`store/CONSOLE.md`)
+3. 내부 테스트 → 비공개 테스트에 AAB 올리기, 테스터 12명 이상 14일 연속 유지 (2023-11-13 이후 만든 개인 개발자 계정 조건)
+4. 프로덕션 액세스 신청 → 정식 출시 제출
 
-### 패키지 이름 (되돌릴 수 없는 항목, 마지막 확인은 이지웅)
+### 패키지 이름 (되돌릴 수 없는 항목)
 
-지금 값은 `com.leejiwoong.nyangjari`이고 main과 store-api36이 같습니다. 이번 준비에서 바꾸지 않았습니다. 아직 후보이고 이지웅이 확정해야 합니다.
+**패키지 이름 `com.smartbear.nyangjari`, 2027-01-01 09:40 이지웅 확정.** 영문 이름이 들어간 옛 후보를 빼고 개발자 이름(`smartbear`)에 맞췄습니다. 같은 날 main과 store-api36의 아래 자리를 모두 바꿨고 두 브랜치가 같습니다.
 
-2027-01-01 고침: 패키지 이름은 첫 AAB를 올릴 때가 아니라 **Console에서 앱을 만들 때** 굳습니다. '앱 만들기' 양식에 패키지 이름 칸과 '사용 가능 여부 확인' 버튼이 있습니다. 같은 날 이 값은 '사용 가능한 패키지 이름'으로 나왔습니다(확인만 했고 앱은 만들지 않았습니다). 앱을 만든 뒤에는 바꿀 수 없습니다.
+패키지 이름은 첫 AAB를 올릴 때가 아니라 **Console에서 앱을 만들 때** 굳습니다. '앱 만들기' 양식에 패키지 이름 칸과 '사용 가능 여부 확인' 버튼이 있습니다. 2027-01-01 09:52에 이 값은 '사용 가능한 패키지 이름'으로 나왔습니다(확인만 하고 양식을 취소했고 앱은 만들지 않았습니다). 앱을 만든 뒤에는 바꿀 수 없습니다.
+
+이미 나간 시험용 APK(v0.6.1까지, GitHub Releases)는 옛 패키지 이름으로 만들어졌습니다. 새 이름으로 만든 앱은 다른 앱으로 설치되고, 옛 앱의 놀이 기록은 넘어오지 않습니다.
 
 | 자리 | 값 |
 |---|---|
-| `android/app/build.gradle` 4번째 줄 `namespace` | `com.leejiwoong.nyangjari` |
-| `android/app/build.gradle` 7번째 줄 `applicationId` | `com.leejiwoong.nyangjari` |
-| `capacitor.config.json` `appId` | `com.leejiwoong.nyangjari` |
-| `android/app/src/main/java/com/leejiwoong/nyangjari/MainActivity.java` `package` | `com.leejiwoong.nyangjari` |
-| `android/app/src/main/res/values/strings.xml` `package_name`, `custom_url_scheme` | `com.leejiwoong.nyangjari` |
-| `www/privacy.html` 23번째 줄(글로만 적힘) | `com.leejiwoong.nyangjari` |
-| Firebase 설정 `www/js/fb-config.js` | 패키지 이름이 **없습니다**. 웹 키와 프로젝트 ID만 있습니다. `google-services.json`도 없습니다. Firebase를 REST로 부르기 때문에 패키지 이름을 바꿔도 Firebase 쪽은 고칠 것이 없습니다 |
+| `android/app/build.gradle` 4번째 줄 `namespace` | `com.smartbear.nyangjari` |
+| `android/app/build.gradle` 7번째 줄 `applicationId` | `com.smartbear.nyangjari` |
+| `capacitor.config.json` `appId` | `com.smartbear.nyangjari` |
+| `android/app/src/main/java/com/smartbear/nyangjari/MainActivity.java` `package` | `com.smartbear.nyangjari` |
+| `android/app/src/main/res/values/strings.xml` `package_name`, `custom_url_scheme` | `com.smartbear.nyangjari` |
+| `www/privacy.html` 23번째 줄(글로만 적힘) | `com.smartbear.nyangjari` |
+| Firebase 설정 `www/js/fb-config.js` | 패키지 이름이 **없습니다**. 웹 키와 프로젝트 ID만 있습니다. `google-services.json`도 없습니다. Firebase를 웹 REST로 부르고 요청에 패키지 이름을 실지 않아서, 저장소에서 보이는 범위에서는 고칠 것이 없습니다. Firebase 콘솔의 키 제한·App Check 설정은 저장소에서 볼 수 없습니다 |
+| 링크로 앱 열기(`custom_url_scheme`) | `strings.xml`에 값만 있고 `AndroidManifest.xml`에 이 값을 쓰는 intent-filter가 없습니다. 쓰이지 않는 값입니다 |
 
-참고: 채집왕은 `com.smartbear.*`입니다. 개발자 이름(`smartbear`)과 맞추고 싶으면 앱을 만들기 전에만 바꿀 수 있습니다. 바꾸면 위 표의 안드로이드 설정을 고치고 다시 빌드해야 합니다.
+참고: 채집왕도 `com.smartbear.*`입니다.
 
 ## 4. 고치지 않고 남긴 것 (디자인 결정이 필요)
 

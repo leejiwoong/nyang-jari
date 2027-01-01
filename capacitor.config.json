@@ -1,5 +1,5 @@
 {
-  "appId": "com.leejiwoong.nyangjari",
+  "appId": "com.smartbear.nyangjari",
   "appName": "냥자리",
   "webDir": "www",
   "android": { "backgroundColor": "#FFF7EC", "allowMixedContent": false }

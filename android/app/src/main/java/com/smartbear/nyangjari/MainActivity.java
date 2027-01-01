@@ -1,4 +1,4 @@
-package com.leejiwoong.nyangjari;
+package com.smartbear.nyangjari;
 
 import com.getcapacitor.BridgeActivity;
 
